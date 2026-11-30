@@ -3,6 +3,9 @@
 Neueste Version oben. Die Versionsnummer steht in der App unter Einstellungen.
 Schema: **Hauptversion.Funktionsstufe.Korrektur** – neue Funktionsblöcke erhöhen die mittlere Zahl (1.1, 1.2 …), kleinere Verbesserungen und Korrekturen die letzte.
 
+## 1.4.3 – 30.11.2026
+- Kaufberatung: Rebsorte in „Schaffst du das im Fenster?“ antippen öffnet ihre Weine im Trinkfenster-Überblick (dringend zuerst), mit Rückweg zur Kaufberatung; ebenso die Einträge unter „Erst trinken, nicht kaufen“
+
 ## 1.4.2 – 20.11.2026
 - Ältere iPads (iOS 15): Tab-Leiste bleibt beim Scrollen unten (kein `overflow: hidden` mehr auf der ganzen Seite)
 - Suchfelder: Tippen auf Lupe oder Rand setzt den Cursor ins Feld

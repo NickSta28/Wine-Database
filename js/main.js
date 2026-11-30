@@ -115,7 +115,7 @@ function render(top) {
   else if (r.name === 'neu') { html = V.newView(S, D); tab = 'neu'; }
   else if (r.name === 'stats') { html = V.statsView(S, D); tab = 'stats'; }
   else if (r.name === 'photos') html = V.photosView(S, D);
-  else if (r.name === 'reife') { html = V.reifeView(S, D, r.params); tab = 'stats'; }
+  else if (r.name === 'reife') { html = V.reifeView(S, D, r.params); tab = r.params.get('kg') ? 'reco' : 'stats'; }
   else if (r.name === 'year') { html = V.yearView(S, D, Number(r.params.get('y')) || V.reviewYear()); tab = 'stats'; }
   else if (r.name === 'reco') { html = V.recoView(S, D); tab = 'reco'; }
   else if (r.name === 'kauf') { html = V.kaufView(S, D); tab = 'reco'; }
@@ -123,7 +123,7 @@ function render(top) {
   else html = V.homeView(S, D);
   // Seitenleiste (iPad): aktiver Bereich; beim Wein der Bereich, aus dem man kam
   const SIDE = { photos: 'regal', home: 'home', regal: 'regal', fach: 'regal', search: 'regal', drunk: 'drunk', stats: 'stats', list: 'stats', year: 'year', reife: 'reife', reco: 'reco', kauf: 'reco', wish: 'wish', neu: 'neu' };
-  const side = SIDE[r.name === 'wine' ? S.wineFrom : r.name] || '';
+  const side = r.name === 'reife' && r.params.get('kg') ? 'reco' : SIDE[r.name === 'wine' ? S.wineFrom : r.name] || '';
   const split = html.startsWith('<div class="split wsplit">');
   const wide = split || (r.name === 'fach' && S.fachMode === 'labels') || ['home', 'regal', 'fach', 'search', 'list', 'drunk', 'stats', 'year', 'reife', 'reco', 'kauf', 'wish'].includes(r.name);
   const oldL = $('.wsplit .split-l'), keepL = split && oldL ? oldL.scrollTop : 0;

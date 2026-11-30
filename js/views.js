@@ -856,7 +856,7 @@ export function recoView(S, D) {
     '<span class="kmore">Reife-Lücke, Reichweite, Tempo' + icon('chev') + '</span></a>' : '';
   return head('Für dich ausgewählt', 'Vorschläge') + hero +
     (recs.length ? '<div class="sec">Gezielt kaufen</div>' + recs.map(recoCard).join('') : '') +
-    (pause.length ? '<div class="sec">Erst trinken, nicht kaufen</div><div class="card list">' + pause.map((r) => '<a class="row" href="#/kaufberatung"><span class="tx"><span class="t">' + esc(r.name) + '</span><span class="s">' + num(r.fl) + ' Fl. · ' + (r.over === r.fl ? 'alle Fenster vorbei' : r.bad + ' nicht mehr im Fenster') + '</span></span>' + kpill(r.st) + '</a>').join('') + '</div>' : '') +
+    (pause.length ? '<div class="sec">Erst trinken, nicht kaufen</div><div class="card list">' + pause.map((r) => '<a class="row" href="#/reife?kg=' + encodeURIComponent(r.name) + '"><span class="tx"><span class="t">' + esc(r.name) + '</span><span class="s">' + num(r.fl) + ' Fl. · ' + (r.over === r.fl ? 'alle Fenster vorbei' : r.bad + ' nicht mehr im Fenster') + '</span></span>' + kpill(r.st) + '</a>').join('') + '</div>' : '') +
     '<div class="sec">Nachkaufen</div>' + (rb.length ? '<div class="card list">' + rb.map(({ w, later, stars }) => '<a class="row" href="#/wein/' + w.id + '"><span class="tx"><span class="t">' + esc(w.name + (w.vintage ? ' ' + w.vintage : '')) + '</span><span class="s">' + esc([w.producer, stars >= 4 ? stars + ' Sterne' : 'nochmal: ja', w.stock ? 'noch 1 Fl.' : 'ausgetrunken', later ? 'erst nach der Kauf-Pause' : ''].filter(Boolean).join(' · ')) + '</span></span>' +
       (later ? '<span class="rpill" style="color:var(--muted);background:var(--soft)">später</span>' : icon('chev', 'i chev')) + '</a>').join('') + '</div>' : '<p class="note">Hier erscheinen Weine, die du nochmal kaufen würdest oder mit 4–5 Sternen bewertet hast und die fast oder ganz leer sind.</p>') +
     (D.wishlist.length ? '<div class="sec">Von deiner Wunschliste</div>' + D.wishlist.slice(0, 3).map((x) => '<a class="card" href="#/wunschliste" style="display:block;padding:14px 16px;margin-bottom:10px"><span style="display:block;font:600 16px var(--head)">' + esc(x.name) + '</span><span class="sub" style="display:block;font-size:13px">' + esc([x.producer, x.grape, x.price != null ? eur(x.price) : ''].filter(Boolean).join(' · ')) + '</span></a>').join('') : '');
@@ -878,9 +878,9 @@ export function kaufView(S, D) {
   const stepper = '<button type="button" class="kst" data-act="tempo" data-d="-4" aria-label="Tempo verringern">−</button><button type="button" class="kst" data-act="tempo" data-d="4" aria-label="Tempo erhöhen">+</button>';
   const result = 'Dein Keller reicht rund ' + yrs(A.reach, 'Jahre') + ' – im Fenster schaffst du ' + num(A.ok) + ' von ' + num(A.fl) + ' Flaschen';
   const sub = K.CATS.filter((c) => A.cat[c].fl).map((c) => K.CAT_SHORT[c] + ' ' + yrs(A.cat[c].reach)).join(' · ');
-  const rows = '<div class="krows">' + A.rows.map((r) => '<div class="krow"><div class="kr1"><b>' + esc(r.name) + ' <small>' + num(r.fl) + ' Fl.</small></b>' + kpill(r.st) + '</div>' +
+  const rows = '<div class="krows">' + A.rows.map((r) => '<a class="krow" href="#/reife?kg=' + encodeURIComponent(r.name) + '" aria-label="' + esc(r.name + ': Weine anzeigen') + '"><div class="kr1"><b>' + esc(r.name) + ' <small>' + num(r.fl) + ' Fl.</small></b>' + kpill(r.st) + '</div>' +
     '<div class="kbar"><i style="width:' + (r.ok / r.fl * 100).toFixed(1) + '%;background:#2F6B45"></i><i style="width:' + (r.bad / r.fl * 100).toFixed(1) + '%;background:#8A2B33"></i></div>' +
-    '<div class="kr3">' + num(r.ok) + ' im Fenster' + (r.bad ? ' · ' + num(r.bad) + ' nicht mehr' + (r.over ? ' (' + num(r.over) + ' schon vorbei)' : '') : '') + '</div></div>').join('') + '</div>';
+    '<div class="kr3">' + num(r.ok) + ' im Fenster' + (r.bad ? ' · ' + num(r.bad) + ' nicht mehr' + (r.over ? ' (' + num(r.over) + ' schon vorbei)' : '') : '') + icon('chev', 'i kchev') + '</div></a>').join('') + '</div>';
   const keyRows = '<div class="rkey"><span><i style="width:12px;height:8px;border-radius:2px;background:#2F6B45"></i>im Fenster</span><span><i style="width:12px;height:8px;border-radius:2px;background:#8A2B33"></i>nicht mehr im Fenster</span></div>';
   const gapChart = (c, small) => {
     const k = A.cat[c], max = Math.max(k.t * 1.3, ...k.avail, 1), H = small ? 70 : 120;
@@ -1065,10 +1065,11 @@ export function reifeBox(S, D) {
 
 // Seite Trinkreife: alle Weine im Bestand, dringend zuerst, Filter nach Status (und optional Rebsorte)
 export function reifeView(S, D, params) {
-  const all = R.cellar(D), gf = params.get('g') || '';
+  const all = R.cellar(D), kg = params.get('kg') || '', gf = kg || params.get('g') || '';
+  const kgOf = kg ? K.analyse(D, S.tempo).groupOf : null;
   const top = groupSum(all, (x) => x.w.grape || 'ohne Rebsorte', (x) => x.w.stock).slice(0, 6).map((g) => g[0]);
   const gk = (x) => (top.includes(x.w.grape || 'ohne Rebsorte') ? x.w.grape || 'ohne Rebsorte' : x.w.wine_type === 'Rotwein' ? 'Weitere Rote' : 'Weitere Weiße & Co.');
-  const c = gf ? all.filter((x) => gk(x) === gf) : all;
+  const c = kg ? all.filter((x) => kgOf(x.w) === kg) : gf ? all.filter((x) => gk(x) === gf) : all;
   const s = R.summary(c), f = R.STATUS[S.reifeF] ? S.reifeF : 'all';
   if (!all.length) return head('Trinkreife', 'Trinkfenster') + '<div class="empty"><b>Noch kein Bestand</b></div>';
   const ys = c.flatMap((x) => [x.w.vintage || x.win[0], x.win[3]]);
@@ -1081,8 +1082,8 @@ export function reifeView(S, D, params) {
   const groups = R.STATUS_ORDER.filter((k) => (f === 'all' || f === k) && s[k].wines).map((k) =>
     '<div class="rtg"><i style="background:' + dotC(k) + '"></i><b>' + R.STATUS[k].label + '</b><span>' + plural(s[k].wines, 'Wein', 'Weine') + ' · ' + num(s[k].fl) + ' Fl. · ' + esc(R.STATUS[k].hint) + '</span></div>' +
     c.filter((x) => x.st === k).map(row).join('')).join('');
-  return '<div class="top"><div><div class="eyebrow">Statistik · Trinkreife</div><h1>Trinkfenster im Keller</h1></div><div class="note" style="text-align:right;margin:0">' + plural(c.length, 'Wein', 'Weine') + ' · ' + num(tot) + ' Flaschen<br>dringend zuerst</div></div>' +
-    (gf ? '<div class="btns" style="margin-top:0"><a class="chip" aria-pressed="true" href="#/reife">' + esc(gf) + ' ' + icon('x', 'i') + '</a></div>' : '') +
+  return '<div class="top"><div><div class="eyebrow">' + (kg ? 'Vorschläge' : 'Statistik') + ' · Trinkreife</div><h1>Trinkfenster im Keller</h1></div><div class="note" style="text-align:right;margin:0">' + plural(c.length, 'Wein', 'Weine') + ' · ' + num(tot) + ' Flaschen<br>dringend zuerst</div></div>' +
+    (kg ? '<div class="rfil"><a class="chip" href="#/kaufberatung">' + icon('back', 'i') + 'Kaufberatung</a><a class="chip" aria-pressed="true" href="#/reife">' + esc(gf) + ' ' + icon('x', 'i') + '</a></div>' : gf ? '<div class="rfil"><a class="chip" aria-pressed="true" href="#/reife">' + esc(gf) + ' ' + icon('x', 'i') + '</a></div>' : '') +
     '<div class="rchips" role="group" aria-label="Filter nach Reife">' + chip('all', 'Alle', '#2B2024', tot) + R.STATUS_ORDER.map((k) => chip(k, R.STATUS[k].label, dotC(k), s[k].fl)).join('') + '</div>' +
     '<div class="card rtl-card"><div class="rtax"><span class="nm">Wein · Flaschen</span><div class="rtl axis">' + ticks.map((y) => '<span class="tk" style="left:' + ((y - A) / (B - A) * 100).toFixed(2) + '%">' + y + '</span>').join('') + '</div><span class="end"></span></div>' + (groups || '<p class="note">Keine Weine in dieser Gruppe.</p>') +
     '<div class="rkey"><span><i class="k1"></i>Reifezeit</span><span><i class="k2"></i>Trinkfenster</span><span><i class="k3"></i>Höhepunkt</span><span><i class="k4"></i>heute</span></div></div>';

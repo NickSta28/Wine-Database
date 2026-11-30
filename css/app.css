@@ -766,3 +766,8 @@ nav.side{display:none}
 .lstat{padding:14px 16px}
 .lstat .l{display:block;font:600 11px var(--sans);letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
 .lstat b{display:block;font:600 22px var(--head);margin-top:2px}.lstat b small{font:500 15px var(--sans);color:var(--muted)}
+a.krow{display:block;color:inherit}
+a.krow .kr3{display:flex;align-items:center;justify-content:space-between;gap:8px}
+a.krow .kchev{flex:none;width:16px;height:16px;fill:none;stroke:#9C8F84;stroke-width:2}
+@media (hover:hover){a.krow:hover .kr1 b{color:var(--wine)}}
+.rfil{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}.rfil .chip{flex:none}
