@@ -53,7 +53,7 @@ function aromaBlock(S, f, which) {
 export function formView(S, D) {
   const f = S.sf, sc = SAT.scales(f.level, f.wine_kind), w = f.wine_id ? D.byId.get(f.wine_id) : null;
   const ICON = { Aussehen: 'aussehen', Nase: 'nase', Gaumen: 'gaumen', Fazit: 'fazit' };
-  const sec = (title, ic, inner) => '<section class="sf-sec"><h2 class="sf-h">' + icon(ic) + '<span>' + title + '</span></h2>' + inner + '</section>';
+  const sec = (title, ic, inner) => '<section class="sf-sec"><h2 class="sf-h"><img class="sf-ico" src="img/sat-' + ic + '.png" alt="" width="34" height="34"><span>' + title + '</span></h2>' + inner + '</section>';
   const sections = SAT.SECTIONS.map(([title, fields]) => sec(title, ICON[title], '<div class="card sf-card">' + fields.filter(([, , lv, kd]) => (!lv || lv === f.level) && (!kd || kd === f.wine_kind)).map(([fld, label]) =>
     fld === '@nose' ? row(label, aromaBlock(S, f, 'nose')) : fld === '@palate' ? row(label, aromaBlock(S, f, 'palate')) : row(label, opts(fld, sc[fld], f[fld]))).join('') + '</div>')).join('');
   const headInner = w
