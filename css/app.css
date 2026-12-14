@@ -807,3 +807,5 @@ body.nofab a.fab{display:none}
 a.del{display:flex;align-items:center;justify-content:center;width:36px;height:36px;color:var(--muted)}
 .satchip{display:inline-flex;align-items:center;gap:6px;margin-top:6px;padding:4px 10px;border-radius:12px;background:#EFE8DA;color:var(--wine);font:500 12px var(--sans);text-decoration:none}
 .satchip svg{width:14px;height:14px}
+.sf-card>.tight{margin-top:-10px}
+.sf-sec>.card+.card{margin-top:0}

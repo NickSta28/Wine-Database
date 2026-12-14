@@ -3,6 +3,9 @@
 Neueste Version oben. Die Versionsnummer steht in der App unter Einstellungen.
 Schema: **Hauptversion.Funktionsstufe.Korrektur** – neue Funktionsblöcke erhöhen die mittlere Zahl (1.1, 1.2 …), kleinere Verbesserungen und Korrekturen die letzte.
 
+## 1.6.1 – 14.12.2026
+- Verkostung: „Verkostungs-Eckdaten“ als ein gemeinsamer heller Bereich; engere Abstände zwischen Wein, Weingut, Rebsorte sowie Weinart und Datum
+
 ## 1.6.0 – 14.12.2026
 - Weindetail: Button „Verkostung erfassen (SAT)“; Verkostungen erscheinen im Verlauf, bei einem Getrunken-Eintrag als Chip „SAT · Level · Qualität“
 - „Flasche getrunken“: Schalter „Mit SAT-Notiz“ führt nach dem Speichern direkt ins Verkostungsformular (Datum vom Getrunken-Eintrag)
