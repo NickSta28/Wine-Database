@@ -7,6 +7,8 @@ import { readXlsx, readCsv, writeXlsx } from './xlsx.js';
 import * as XL from './excel.js';
 import * as R from './reife.js';
 import * as K from './kauf.js';
+import * as SAT from './sat.js';
+import * as SV from './sat-views.js';
 
 const PREFS = 'wd_prefs_v1';
 const S = {
@@ -40,7 +42,9 @@ async function load() {
     api.selectAll('producers', { order: 'name' }), api.selectAll('wines'), api.selectAll('purchases'),
     api.selectAll('drinks'), api.selectAll('wishlist')
   ]);
-  S.data = { producers, wines, purchases, drinks, wishlist };
+  let tastings = [];
+  try { tastings = await api.selectAll('tastings'); } catch (e) { console.warn('Verkostungen', e); }
+  S.data = { producers, wines, purchases, drinks, wishlist, tastings };
   S.D = derive(S.data);
   // Einstellungen je Konto (ab 1.4); fehlt die Tabelle, gilt der Vorschlag
   try { const [st] = await api.selectAll('settings'); S.settings = (st && st.data) || {}; } catch (e) { console.warn('Einstellungen', e); S.settings = S.settings || {}; }
@@ -58,7 +62,7 @@ function parseHash() {
   const [path, qs] = h.split('?');
   const parts = path.split('/').map(decodeURIComponent);
   const params = new URLSearchParams(qs || '');
-  const map = { '': 'home', regal: 'regal', fach: 'fach', suche: 'search', liste: 'list', wein: 'wine', getrunken: 'drunk', neu: 'neu', statistik: 'stats', weinjahr: 'year', fotos: 'photos', reife: 'reife', kaufberatung: 'kauf', vorschlaege: 'reco', wunschliste: 'wish' };
+  const map = { '': 'home', regal: 'regal', fach: 'fach', suche: 'search', liste: 'list', wein: 'wine', getrunken: 'drunk', neu: 'neu', statistik: 'stats', weinjahr: 'year', fotos: 'photos', reife: 'reife', kaufberatung: 'kauf', vorschlaege: 'reco', wunschliste: 'wish', verkostung: 'sat' };
   return { name: map[parts[0]] || 'home', arg: parts[1] || '', params };
 }
 const BACK_LABEL = { photos: 'Fotos nachtragen', home: 'Übersicht', regal: 'Weinregal', search: 'Suche', drunk: 'Getrunken', reco: 'Vorschläge', stats: 'Statistik', year: 'Weinjahr', reife: 'Trinkreife', kauf: 'Kaufberatung' };
@@ -74,6 +78,8 @@ function onRoute() {
   }
   if (r.name === 'regal' && r.params.get('q') != null) { S.q = r.params.get('q'); S.showDrop = false; }
   if (r.name === 'neu' && (!S.form || !S.form.keep)) S.form = blankForm();
+  if (r.name === 'sat' && r.arg && (prev.name !== 'sat' || prev.arg !== r.arg)) initSatForm(r);
+  if (r.name === 'sat' && !r.arg && prev.name !== 'sat') { S.satF = 'all'; S.satQ = ''; }
   if (S.form) S.form.keep = false;
   if (r.name === 'year' && prev.name !== 'wine') S.wjMore = false;
   if (r.name === 'reife' && prev.name !== 'wine') S.reifeF = r.params.get('st') || 'all';
@@ -120,12 +126,13 @@ function render(top) {
   else if (r.name === 'reco') { html = V.recoView(S, D); tab = 'reco'; }
   else if (r.name === 'kauf') { html = V.kaufView(S, D); tab = 'reco'; }
   else if (r.name === 'wish') { html = V.wishView(S, D); tab = 'wish'; }
+  else if (r.name === 'sat') { html = r.arg && S.sf ? SV.formView(S, D) : SV.listView(S, D); tab = 'sat'; }
   else html = V.homeView(S, D);
   // Seitenleiste (iPad): aktiver Bereich; beim Wein der Bereich, aus dem man kam
-  const SIDE = { photos: 'regal', home: 'home', regal: 'regal', fach: 'regal', search: 'regal', drunk: 'drunk', stats: 'stats', list: 'stats', year: 'year', reife: 'reife', reco: 'reco', kauf: 'reco', wish: 'wish', neu: 'neu' };
+  const SIDE = { photos: 'regal', home: 'home', regal: 'regal', fach: 'regal', search: 'regal', drunk: 'drunk', stats: 'stats', list: 'stats', year: 'year', reife: 'reife', reco: 'reco', kauf: 'reco', wish: 'wish', neu: 'neu', sat: 'sat' };
   const side = r.name === 'reife' && r.params.get('kg') ? 'reco' : SIDE[r.name === 'wine' ? S.wineFrom : r.name] || '';
   const split = html.startsWith('<div class="split wsplit">');
-  const wide = split || (r.name === 'fach' && S.fachMode === 'labels') || ['home', 'regal', 'fach', 'search', 'list', 'drunk', 'stats', 'year', 'reife', 'reco', 'kauf', 'wish'].includes(r.name);
+  const wide = split || (r.name === 'fach' && S.fachMode === 'labels') || ['home', 'regal', 'fach', 'search', 'list', 'drunk', 'stats', 'year', 'reife', 'reco', 'kauf', 'wish', 'sat'].includes(r.name);
   const oldL = $('.wsplit .split-l'), keepL = split && oldL ? oldL.scrollTop : 0;
   app.innerHTML = '<div class="page pg-' + r.name + (wide ? ' wide' : '') + '">' + html + '</div>' + V.nav(tab, side);
   // Liste links behält beim Durchklicken ihre Position, rechts startet das Detail oben
@@ -215,8 +222,67 @@ function syncCapUi(name) {
   const h = $('#cap-hint'); if (h) h.textContent = name ? 'gilt für alle Weine von ' + name + (p ? '' : ' (neues Weingut)') : 'gilt für alle Weine dieses Weinguts';
 }
 
+/* ---------- Verkostung (SAT) ---------- */
+function initSatForm(r) {
+  const D = S.D;
+  if (r.arg === 'neu') {
+    const w = D.byId.get(r.params.get('wine')) || null;
+    S.sf = { tid: null, wine_id: w ? w.id : null, tasted_on: today(), ...SAT.blank(w) };
+    if (w) { S.sf.wine_kind = SAT.kindOfWine(w.wine_type); SAT.sanitize(S.sf); }
+    const dr = r.params.get('drink'); if (dr) S.sf.drink_id = dr;
+  } else {
+    const t = D.tastings.find((x) => x.id === r.arg);
+    S.sf = t ? { ...t, tid: t.id, nose_aromas: (t.nose_aromas || []).slice(), palate_aromas: (t.palate_aromas || []).slice(), notes: t.notes || '' } : null;
+  }
+}
+const sfWineLabels = () => new Map(S.D.wines.map((w) => [V_label(w), w]));
+const V_label = (w) => SV.wineLabel(w);
+async function saveSat(f) {
+  const sf = S.sf; if (!sf) return;
+  let wineId = sf.wine_id;
+  await guard(async () => {
+    if (!wineId) {
+      const name = txt(sf.wname); if (!name) { toast('Bitte einen Wein angeben', true); return; }
+      const hit = sfWineLabels().get(name);
+      if (hit) wineId = hit.id;
+      else {
+        const pid = await ensureProducer(txt(sf.wproducer), null);
+        const [nw] = await api.insert('wines', [{ name, producer_id: pid, vintage: intOrNull(sf.wvintage), grape: txt(sf.wgrape), wine_type: SV.kindType(sf.wine_kind), tasting_only: true }]);
+        wineId = nw.id;
+      }
+    }
+    const row = { wine_id: wineId, tasted_on: sf.tasted_on || today(), level: sf.level, source: sf.source, blind: !!sf.blind, wine_kind: sf.wine_kind,
+      nose_aromas: sf.nose_aromas, palate_aromas: sf.palate_aromas, notes: txt(sf.notes), updated_at: new Date().toISOString() };
+    for (const k of SAT.FIELDS) row[k] = sf[k] || null;
+    if (sf.drink_id) row.drink_id = sf.drink_id;
+    if (sf.tid) await api.patch('tastings', { id: 'eq.' + sf.tid }, row); else await api.insert('tastings', [row]);
+    S.sf = null; await reload(); location.hash = '#/verkostung'; toast('Verkostung gespeichert');
+  });
+}
+
 /* ---------- Aktionen ---------- */
 const actions = {
+  'sat-filter'(el) { S.satF = el.dataset.k; render(); },
+  'sf-set'(el) {
+    const f = S.sf, k = el.dataset.k, fld = el.dataset.f;
+    if (fld === 'level') f.level = Number(k);
+    else if (fld === 'wine_kind' || fld === 'source') f[fld] = k;
+    else f[fld] = f[fld] === k ? null : k;
+    SAT.sanitize(f); render();
+  },
+  'sf-aroma'(el) {
+    const key = el.dataset.w === 'nose' ? 'nose_aromas' : 'palate_aromas', a = S.sf[key], k = el.dataset.k, i = a.indexOf(k);
+    if (i >= 0) a.splice(i, 1); else if (a.length >= SAT.MAX_AROMAS) { toast('WSET: höchstens ' + SAT.MAX_AROMAS + ' Aromen', true); return; } else a.push(k);
+    const det = el.closest('details'); const open = $$('details[open] summary', el.closest('.sf-row')).map((x) => x.textContent.replace(' ·', '').trim());
+    render(); $$('.sf-row details').forEach((d) => { if (open.includes(d.querySelector('summary').textContent.replace(' ·', '').trim())) d.open = true; }); void det;
+  },
+  async 'sf-del'() {
+    if (!confirm('Diese Verkostung löschen?')) return;
+    const t = S.sf, w = S.D.byId.get(t.wine_id);
+    await api.remove('tastings', { id: 'eq.' + t.tid });
+    if (w && w.tasting_only && S.D.tastings.filter((x) => x.wine_id === w.id).length <= 1) await api.remove('wines', { id: 'eq.' + w.id });
+    S.sf = null; await reload(); location.hash = '#/verkostung'; toast('Verkostung gelöscht');
+  },
   async settings() {
     openSheet(V.settingsSheet(S, S.D));
     // Etiketten zählen (Anzahl und Größe im Speicher), danach nur die Zeile aktualisieren
@@ -341,6 +407,7 @@ const actions = {
 
 /* ---------- Formulare ---------- */
 const forms = {
+  async sat(f) { await saveSat(f); },
   async pw(f) {
     const [p0, p1, p2] = ['pw0', 'pw1', 'pw2'].map((k) => f.elements[k].value);
     if (p1 !== p2) { openSheet(V.pwSheet('Die neuen Passwörter stimmen nicht überein.')); return; }
@@ -593,13 +660,22 @@ document.addEventListener('submit', (ev) => {
   ev.preventDefault(); const fn = forms[f.dataset.form]; if (fn) guard(() => fn(f));
 });
 document.addEventListener('change', (ev) => {
+  const t0 = ev.target;
+  if (t0 && t0.dataset && t0.dataset.sf === 'blind' && S.sf) { S.sf.blind = t0.checked; return; }
+  if (t0 && t0.dataset && t0.dataset.sf === 'wname' && S.sf && !S.sf.wine_id) {
+    const hit = sfWineLabels().get(t0.value);
+    if (hit) { S.sf.wine_id = hit.id; S.sf.wine_kind = SAT.kindOfWine(hit.wine_type); SAT.sanitize(S.sf); render(); }
+  }
   const el = ev.target.closest('[data-change]'); if (!el) return;
   const fn = changes[el.dataset.change]; if (fn) guard(() => fn(el)).finally(() => { if (el.type === 'file') el.value = ''; });
 });
+const refreshSat = debounce(() => { const a = $('#app .page'); if (a && S.route.name === 'sat' && !S.route.arg) { const y = window.scrollY; const keep = $('#satq'); const pos = keep ? keep.selectionStart : 0; a.innerHTML = SV.listView(S, S.D); const i = $('#satq'); if (i) { i.focus(); i.setSelectionRange(pos, pos); } window.scrollTo(0, y); } }, 150);
 const refreshShelf = debounce(() => renderRegalParts(), 90);
 document.addEventListener('input', (ev) => {
   const t = ev.target;
   if (t.id === 'q') { S.q = t.value; S.showDrop = !!t.value.trim(); refreshShelf(); return; }
+  if (t.id === 'satq') { S.satQ = t.value; refreshSat(); return; }
+  if (t.dataset && t.dataset.sf && S.sf) { S.sf[t.dataset.sf] = t.type === 'checkbox' ? t.checked : t.value; return; }
   if (t.id === 'dq') { S.drunkQ = t.value; S.drunkLimit = 40; const c = t.parentElement.querySelector('.clr'); if (c) c.classList.toggle('hidden', !t.value); refreshDrunk(); return; }
   if (t.dataset && t.dataset.input === 'producer') syncCapUi(t.value);
   // Weinart Champagner: Rebsorte einheitlich „Champagner“, falls noch leer

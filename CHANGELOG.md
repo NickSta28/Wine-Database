@@ -3,6 +3,11 @@
 Neueste Version oben. Die Versionsnummer steht in der App unter Einstellungen.
 Schema: **Hauptversion.Funktionsstufe.Korrektur** – neue Funktionsblöcke erhöhen die mittlere Zahl (1.1, 1.2 …), kleinere Verbesserungen und Korrekturen die letzte.
 
+## 1.5.0 – 14.12.2026
+- Neu: Menüpunkt „Verkostung“ (WSET-SAT, Level 2 und 3) mit Liste, Suche und Filtern; Neuer Wein als schwebendes Plus über der Leiste
+- Verkostungsnotiz nach dem exakten WSET-Schema (Aussehen, Nase, Gaumen, Fazit, Aromen) für Weine mit oder ohne Keller; Bearbeiten und Löschen
+- Weine nur für Verkostungen erscheinen nicht in Regal, Statistik und Vorschlägen
+
 ## 1.4.4 – 14.12.2026
 - Sicherung (JSON) enthält jetzt die Etikettenfotos; „Alle Daten löschen“ bietet die Sicherung vorab an. Der Import liest die Fotos wieder ein
 

@@ -771,3 +771,23 @@ a.krow .kr3{display:flex;align-items:center;justify-content:space-between;gap:8p
 a.krow .kchev{flex:none;width:16px;height:16px;fill:none;stroke:#9C8F84;stroke-width:2}
 @media (hover:hover){a.krow:hover .kr1 b{color:var(--wine)}}
 .rfil{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}.rfil .chip{flex:none}
+
+/* 1.5 Verkostung (WSET-SAT) */
+nav.tabs a.plus{display:none}
+a.fab{position:fixed;right:16px;bottom:calc(94px + env(safe-area-inset-bottom));z-index:21;width:56px;height:56px;border-radius:50%;background:var(--wine);color:var(--wine-ink);display:flex;align-items:center;justify-content:center;box-shadow:0 4px 14px rgba(43,35,38,.3)}
+a.fab svg{width:26px;height:26px}
+a.fab[aria-current=page]{box-shadow:0 0 0 4px #EBD3D7}
+@media(min-width:800px) and (min-height:600px){a.fab{display:none}}
+.sat-card{display:block;padding:14px 16px;color:inherit;text-decoration:none}
+.sat-top{display:flex;justify-content:space-between;align-items:baseline;gap:10px}.sat-top b{font:600 17px/1.25 var(--head)}.sat-date{font:500 12px var(--sans);color:var(--muted);flex:none}
+.sat-tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.tag{font:500 12px var(--sans);padding:3px 10px;border-radius:12px;background:#EFE8DA;color:var(--ink)}.tag.q{background:var(--wine);color:var(--wine-ink)}.tag.out{background:#E6DDCB;color:var(--muted)}
+.sf-card{padding:14px 16px}
+.sf-row{margin-bottom:16px}.sf-row:last-child{margin-bottom:0}
+.sf-lbl{font:600 13px var(--sans);margin-bottom:8px}
+.opts.wrapo{flex-wrap:wrap}.opts.wrapo button{flex:1 1 auto;min-width:72px;padding:6px 10px}
+.sf-stage{font:600 11px var(--sans);letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin:10px 0 4px}
+.sf-grp{border-top:1px solid var(--line);padding:6px 0}.sf-grp summary{min-height:40px;display:flex;align-items:center;font:500 14px var(--sans);cursor:pointer}
+.sf-aro{display:flex;flex-wrap:wrap;gap:8px;padding:4px 0 8px}
+.sf-count{font:600 12px var(--sans);margin-bottom:4px}
+.sf-sw{display:flex;align-items:center;gap:10px;min-height:44px;font:500 14px var(--sans);margin-top:8px}.sf-sw input{width:20px;height:20px}

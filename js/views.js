@@ -26,6 +26,7 @@ const P = {
   trash: '<path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/>',
   edit: '<path d="M4 20h4L19 9l-4-4L4 16v4z"/>',
   info: '<circle cx="12" cy="12" r="8.5"/><path d="M12 11v5M12 8h.01"/>',
+  note: '<path d="M6 3.5h9l3.5 3.5v13.5H6z"/><path d="M14.5 3.5V7.5h4M9 12h6M9 15.5h6"/>',
   hour: '<path d="M7 3.5h10M7 20.5h10M8 3.5c0 4 8 5 8 8.5s-8 4.5-8 8.5M16 3.5c0 4-8 5-8 8.5s8 4.5 8 8.5"/>'
 };
 export const icon = (n, cls = 'i') => '<svg class="' + cls + '" viewBox="0 0 24 24" aria-hidden="true">' + P[n] + '</svg>';
@@ -35,12 +36,12 @@ export function nav(tab, side) {
   const a = (href, key, ic, label) => '<a href="#/' + href + '"' + (tab === key ? ' aria-current="page"' : '') + '>' + icon(ic) + '<span>' + label + '</span></a>';
   const s = (href, key, ic, label) => '<a class="it" href="#/' + href + '"' + (side === key ? ' aria-current="page"' : '') + '>' + icon(ic) + '<span>' + label + '</span></a>';
   return '<nav class="tabs" aria-label="Hauptnavigation"><div class="wrap">' +
-    a('', 'home', 'grid', 'Übersicht') + a('statistik', 'stats', 'stats', 'Statistik') +
-    '<a href="#/neu" class="plus" aria-label="Neuen Wein anlegen"' + (tab === 'neu' ? ' aria-current="page"' : '') + '>' + icon('plus') + '</a>' +
+    a('', 'home', 'grid', 'Übersicht') + a('statistik', 'stats', 'stats', 'Statistik') + a('verkostung', 'sat', 'note', 'Verkostung') +
     a('vorschlaege', 'reco', 'glass', 'Vorschläge') + a('wunschliste', 'wish', 'heart', 'Wunschliste') + '</div></nav>' +
+    '<a href="#/neu" class="fab" aria-label="Neuen Wein anlegen"' + (tab === 'neu' ? ' aria-current="page"' : '') + '>' + icon('plus') + '</a>' +
     // Seitenleiste für breite Bildschirme (iPad quer); per CSS ein- und ausgeblendet
     '<nav class="side" aria-label="Hauptnavigation"><div class="brand">' + logo('lgs') + '<span>Weinkeller</span></div>' +
-    s('', 'home', 'grid', 'Übersicht') + s('regal', 'regal', 'shelf', 'Weinregal') + s('getrunken', 'drunk', 'clock', 'Getrunken') +
+    s('', 'home', 'grid', 'Übersicht') + s('regal', 'regal', 'shelf', 'Weinregal') + s('getrunken', 'drunk', 'clock', 'Getrunken') + s('verkostung', 'sat', 'note', 'Verkostung') +
     '<i class="gap"></i>' + s('statistik', 'stats', 'stats', 'Statistik') + s('weinjahr', 'year', 'cal', 'Weinjahr') + s('reife', 'reife', 'hour', 'Trinkreife') + s('vorschlaege', 'reco', 'glass', 'Vorschläge') + s('wunschliste', 'wish', 'heart', 'Wunschliste') +
     '<div class="foot"><a class="btn" href="#/neu"' + (side === 'neu' ? ' aria-current="page"' : '') + '>' + icon('plus') + 'Neuer Wein</a>' +
     '<button class="it" data-act="settings">' + icon('gear') + '<span>Einstellungen</span></button></div></nav>';

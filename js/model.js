@@ -20,7 +20,7 @@ export function derive(data) {
   for (const p of data.purchases) (pur.get(p.wine_id) || pur.set(p.wine_id, []).get(p.wine_id)).push(p);
   for (const d of data.drinks) (dr.get(d.wine_id) || dr.set(d.wine_id, []).get(d.wine_id)).push(d);
 
-  const wines = data.wines.map((w) => {
+  const allWines = data.wines.map((w) => {
     const p = prod.get(w.producer_id) || null;
     const purchases = (pur.get(w.id) || []).slice().sort(byDateDesc('purchased_on'));
     const drinks = (dr.get(w.id) || []).slice().sort(byDateDesc('drunk_on'));
@@ -48,6 +48,8 @@ export function derive(data) {
     };
   });
 
+  // Weine nur für Verkostungen (nicht im Keller geführt) erscheinen nirgends außer in der Verkostungsliste
+  const wines = allWines.filter((w) => !w.tasting_only);
   // Fächer: eigenes Fach je Rebsorte ab 3 Weinen im Bestand, sonst "Weitere ..."
   const inStock = wines.filter((w) => w.stock > 0);
   const grapeCount = {};
@@ -56,7 +58,7 @@ export function derive(data) {
     grapeCount[w.grape] = (grapeCount[w.grape] || 0) + 1;
   }
   for (const w of wines) w.fach = fachOf(w, grapeCount);
-  return { wines, byId: new Map(wines.map((w) => [w.id, w])), producers: data.producers, wishlist: data.wishlist, drinks: data.drinks, purchases: data.purchases };
+  return { wines, byId: new Map(allWines.map((w) => [w.id, w])), tastings: (data.tastings || []).slice().sort((a, b) => String(b.tasted_on || '').localeCompare(String(a.tasted_on || '')) || String(b.created_at).localeCompare(String(a.created_at))), producers: data.producers, wishlist: data.wishlist, drinks: data.drinks, purchases: data.purchases };
 }
 
 export function fachOf(w, grapeCount) {
