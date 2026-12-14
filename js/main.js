@@ -97,6 +97,7 @@ function onRoute() {
 function render(top) {
   const app = $('#app');
   document.body.classList.toggle('authed', api.isLoggedIn());
+  document.body.classList.toggle('nofab', S.route.name === 'sat' && !!S.route.arg);
   if (!api.isLoggedIn()) { app.innerHTML = V.loginView(S.loginError, S.loginBusy, S.email); return; }
   if (!S.loaded) { app.innerHTML = '<p class="empty">Lädt …</p>'; return; }
   const y = window.scrollY, D = S.D, r = S.route;
@@ -224,7 +225,7 @@ function syncCapUi(name) {
 
 /* ---------- Verkostung (SAT) ---------- */
 function initSatForm(r) {
-  const D = S.D;
+  const D = S.D; S.sfOpen = new Set();
   if (r.arg === 'neu') {
     const w = D.byId.get(r.params.get('wine')) || null;
     S.sf = { tid: null, wine_id: w ? w.id : null, tasted_on: today(), ...SAT.blank(w) };
@@ -233,6 +234,7 @@ function initSatForm(r) {
   } else {
     const t = D.tastings.find((x) => x.id === r.arg);
     S.sf = t ? { ...t, tid: t.id, nose_aromas: (t.nose_aromas || []).slice(), palate_aromas: (t.palate_aromas || []).slice(), notes: t.notes || '' } : null;
+    if (t) { for (const [k, w] of [['nose_aromas', 'nose'], ['palate_aromas', 'palate']]) for (const a of t[k] || []) S.sfOpen.add(w + '|' + a.split(': ')[0]); }
   }
 }
 const sfWineLabels = () => new Map(S.D.wines.map((w) => [V_label(w), w]));
@@ -273,8 +275,7 @@ const actions = {
   'sf-aroma'(el) {
     const key = el.dataset.w === 'nose' ? 'nose_aromas' : 'palate_aromas', a = S.sf[key], k = el.dataset.k, i = a.indexOf(k);
     if (i >= 0) a.splice(i, 1); else if (a.length >= SAT.MAX_AROMAS) { toast('WSET: höchstens ' + SAT.MAX_AROMAS + ' Aromen', true); return; } else a.push(k);
-    const det = el.closest('details'); const open = $$('details[open] summary', el.closest('.sf-row')).map((x) => x.textContent.replace(' ·', '').trim());
-    render(); $$('.sf-row details').forEach((d) => { if (open.includes(d.querySelector('summary').textContent.replace(' ·', '').trim())) d.open = true; }); void det;
+    render();
   },
   async 'sf-del'() {
     if (!confirm('Diese Verkostung löschen?')) return;
@@ -655,6 +656,10 @@ document.addEventListener('click', (ev) => {
   const fn = actions[el.dataset.act]; if (!fn) return;
   ev.preventDefault(); guard(() => fn(el));
 });
+document.addEventListener('toggle', (ev) => {
+  const d = ev.target; if (!d || !d.classList || !d.classList.contains('sf-grp') || !S.sfOpen) return;
+  if (d.open) S.sfOpen.add(d.dataset.g); else S.sfOpen.delete(d.dataset.g);
+}, true);
 document.addEventListener('submit', (ev) => {
   const f = ev.target.closest('form[data-form]'); if (!f) return;
   ev.preventDefault(); const fn = forms[f.dataset.form]; if (fn) guard(() => fn(f));

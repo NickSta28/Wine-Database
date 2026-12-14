@@ -3,6 +3,9 @@
 Neueste Version oben. Die Versionsnummer steht in der App unter Einstellungen.
 Schema: **Hauptversion.Funktionsstufe.Korrektur** – neue Funktionsblöcke erhöhen die mittlere Zahl (1.1, 1.2 …), kleinere Verbesserungen und Korrekturen die letzte.
 
+## 1.5.1 – 14.12.2026
+- Verkostung: Aromen aus Tertiär (z. B. Petrolnote, absichtliche Oxidation) ließen sich nicht wählen; Aufklapp-Zustand der Aromagruppen bleibt erhalten; Speichern-Knopf nicht mehr vom schwebenden Plus verdeckt
+
 ## 1.5.0 – 14.12.2026
 - Neu: Menüpunkt „Verkostung“ (WSET-SAT, Level 2 und 3) mit Liste, Suche und Filtern; Neuer Wein als schwebendes Plus über der Leiste
 - Verkostungsnotiz nach dem exakten WSET-Schema (Aussehen, Nase, Gaumen, Fazit, Aromen) für Weine mit oder ohne Keller; Bearbeiten und Löschen

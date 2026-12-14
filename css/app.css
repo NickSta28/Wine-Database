@@ -791,3 +791,5 @@ a.fab[aria-current=page]{box-shadow:0 0 0 4px #EBD3D7}
 .sf-aro{display:flex;flex-wrap:wrap;gap:8px;padding:4px 0 8px}
 .sf-count{font:600 12px var(--sans);margin-bottom:4px}
 .sf-sw{display:flex;align-items:center;gap:10px;min-height:44px;font:500 14px var(--sans);margin-top:8px}.sf-sw input{width:20px;height:20px}
+
+body.nofab a.fab{display:none}

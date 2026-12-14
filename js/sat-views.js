@@ -41,19 +41,19 @@ export function listView(S, D) {
 const opts = (field, items, cur, extra = '') => '<div class="opts wrapo" role="group">' + items.map(([k, l]) => '<button type="button" data-act="sf-set" data-f="' + field + '" data-k="' + k + '"' + extra + ' aria-pressed="' + (cur === k) + '">' + esc(l) + '</button>').join('') + '</div>';
 const row = (label, html) => '<div class="sf-row"><div class="sf-lbl">' + esc(label) + '</div>' + html + '</div>';
 
-function aromaBlock(f, which) {
+function aromaBlock(S, f, which) {
   const key = which === 'nose' ? 'nose_aromas' : 'palate_aromas', sel = f[key] || [];
   const lex = SAT.lexicon(f.level, f.wine_kind);
   const body = SAT.STAGES.map(([st, stl]) => (lex[st] || []).length ? '<div class="sf-stage">' + stl + 'aromen</div>' + lex[st].map(([g, terms]) =>
-    '<details class="sf-grp"' + (terms.some((t) => sel.includes(SAT.aromaKey(g, t))) ? ' open' : '') + '><summary>' + esc(g) + (terms.some((t) => sel.includes(SAT.aromaKey(g, t))) ? ' <b>·</b>' : '') + '</summary><div class="sf-aro">' +
-    terms.map((t) => '<button type="button" class="chip" data-act="sf-aroma" data-w="' + which + '" data-k="' + esc(SAT.aromaKey(g, t)) + '" aria-pressed="' + sel.includes(SAT.aromaKey(g, t)) + '">' + esc(t) + '</button>').join('') + '</div></details>').join('') + '</div>' : '').join('');
+    '<details class="sf-grp" data-g="' + which + '|' + esc(g) + '"' + ((S.sfOpen || new Set()).has(which + '|' + g) ? ' open' : '') + '><summary>' + esc(g) + (terms.some((t) => sel.includes(SAT.aromaKey(g, t))) ? ' <b>·</b>' : '') + '</summary><div class="sf-aro">' +
+    terms.map((t) => '<button type="button" class="chip" data-act="sf-aroma" data-w="' + which + '" data-k="' + esc(SAT.aromaKey(g, t)) + '" aria-pressed="' + sel.includes(SAT.aromaKey(g, t)) + '">' + esc(t) + '</button>').join('') + '</div></details>').join('') : '').join('');
   return '<div class="sf-count">' + sel.length + ' / ' + SAT.MAX_AROMAS + ' gewählt <span class="opt">(WSET: 6–8 Aromen)</span></div>' + body;
 }
 
 export function formView(S, D) {
   const f = S.sf, sc = SAT.scales(f.level, f.wine_kind), w = f.wine_id ? D.byId.get(f.wine_id) : null;
   const sections = SAT.SECTIONS.map(([title, fields]) => '<div class="sec">' + title + '</div><div class="card sf-card">' + fields.filter(([, , lv, kd]) => (!lv || lv === f.level) && (!kd || kd === f.wine_kind)).map(([fld, label]) =>
-    fld === '@nose' ? row(label, aromaBlock(f, 'nose')) : fld === '@palate' ? row(label, aromaBlock(f, 'palate')) : row(label, opts(fld, sc[fld], f[fld]))).join('') + '</div>').join('');
+    fld === '@nose' ? row(label, aromaBlock(S, f, 'nose')) : fld === '@palate' ? row(label, aromaBlock(S, f, 'palate')) : row(label, opts(fld, sc[fld], f[fld]))).join('') + '</div>').join('');
   const head = w
     ? '<div class="card sf-card"><b>' + esc(w.name) + '</b><div class="sub" style="font-size:13px">' + esc(wineLine(w)) + (w.stock > 0 ? ' · im Keller' : ' · nicht im Keller') + '</div></div>'
     : '<div class="card sf-card"><div class="field"><label for="sf-name">Wein *</label><input id="sf-name" data-sf="wname" list="dl-sfwines" autocomplete="off" value="' + esc(f.wname || '') + '" placeholder="Name – oder einen Wein aus dem Keller wählen"></div>' +
