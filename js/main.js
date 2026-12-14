@@ -1,6 +1,6 @@
 // Hauptprogramm: Zustand, Routing, Daten laden, Aktionen
 import * as api from './api.js';
-import { $, $$, esc, today, debounce, uuid, download, shrinkImage, b64ToBlob } from './util.js';
+import { $, $$, esc, today, debounce, uuid, download, shrinkImage, b64ToBlob, blobToB64 } from './util.js';
 import { derive, faecher, matcher, topSearches, CAP_COLORS } from './model.js';
 import * as V from './views.js';
 import { readXlsx, readCsv, writeXlsx } from './xlsx.js';
@@ -233,17 +233,38 @@ const actions = {
   pw() { openSheet(V.pwSheet()); },
   wipe() { openSheet(V.wipeSheet(S.D)); },
   logout() { api.signOut(); S.loaded = false; S.data = null; S.urls = {}; closeSheet(); location.hash = '#/'; render(); },
-  export() {
+  async export() {
     const d = S.data;
     const out = {
       format: 'wine-database', version: 1, exported_at: new Date().toISOString(),
       producers: d.producers.map((p) => ({ name: p.name, cap_color: p.cap_color })),
-      wines: d.wines.map((w) => ({ key: w.id, producer: (d.producers.find((p) => p.id === w.producer_id) || {}).name || null, name: w.name, grape: w.grape, wine_type: w.wine_type, style: w.style, region: w.region, vintage: w.vintage, description: w.description, my_note: w.my_note, drink_from: w.drink_from, peak_from: w.peak_from, peak_to: w.peak_to, drink_to: w.drink_to, window_src: w.window_src })),
+      wines: d.wines.map((w) => ({ key: w.id, producer: (d.producers.find((p) => p.id === w.producer_id) || {}).name || null, name: w.name, grape: w.grape, wine_type: w.wine_type, style: w.style, region: w.region, vintage: w.vintage, description: w.description, my_note: w.my_note, drink_from: w.drink_from, peak_from: w.peak_from, peak_to: w.peak_to, drink_to: w.drink_to, window_src: w.window_src, ...(w.label_path ? { label: w.id } : {}) })),
       purchases: d.purchases.map((p) => ({ wine: p.wine_id, purchased_on: p.purchased_on, merchant: p.merchant, qty: p.qty, price: p.price })),
       drinks: d.drinks.map((x) => ({ wine: x.wine_id, drunk_on: x.drunk_on, qty: x.qty, note: x.note, buy_again: x.buy_again, occasion: x.occasion, rating: x.rating, maturity: x.maturity })),
       wishlist: d.wishlist.map(({ id, user_id, created_at, ...x }) => x), labels: {}
     };
+    // Etikettenfotos als Base64 in die Sicherung (Import liest sie wieder ein)
+    const withPic = d.wines.filter((w) => w.label_path);
+    let failed = 0, done = 0;
+    if (withPic.length) {
+      await guard(async () => {
+        toast('Etiketten werden geladen …');
+        const urls = await api.signLabels(withPic.map((w) => w.label_path));
+        for (let i = 0; i < withPic.length; i += 4) {
+          await Promise.all(withPic.slice(i, i + 4).map(async (w) => {
+            try {
+              const r = await fetch(urls[w.label_path]);
+              if (!r.ok) throw new Error('HTTP ' + r.status);
+              const b = await r.blob();
+              out.labels[w.id] = { type: b.type || 'image/jpeg', data: await blobToB64(b) };
+            } catch (e) { failed++; console.warn('Etikett', w.name, e); }
+            done++; toast('Etiketten: ' + done + ' von ' + withPic.length);
+          }));
+        }
+      });
+    }
     download('weinkeller-sicherung-' + today() + '.json', JSON.stringify(out, null, 1));
+    toast(failed ? 'Sicherung gespeichert, aber ' + failed + ' Etiketten fehlen' : 'Sicherung gespeichert' + (withPic.length ? ' (mit ' + withPic.length + ' Etiketten)' : ''), !!failed);
   },
   'clear-q'() { S.q = ''; S.showDrop = false; const i = $('#q'); if (i) { i.value = ''; i.focus(); } renderRegalParts(); },
   chip(el) { const q = el.dataset.q; const on = S.q.trim().toLowerCase() === q.toLowerCase(); S.q = on ? '' : q; S.showDrop = false; const i = $('#q'); if (i) i.value = S.q; renderRegalParts(); },

@@ -928,7 +928,7 @@ export function settingsSheet(S, D) {
     (D.wines.some((w) => !w.label_path) ? '<div class="fgrid" style="margin-top:10px"><a class="btn ghost" href="#/fotos">' + icon('camera') + 'Fehlende Etiketten nachtragen (' + D.wines.filter((w) => !w.label_path).length + ')</a></div>' : '') +
     '<div class="sec">Exportieren</div><div class="fgrid">' +
     '<button class="btn ghost" data-act="export-xlsx">Als Excel exportieren</button>' +
-    '<button class="btn ghost" data-act="export">Sicherung herunterladen (ohne Etiketten)</button></div>' +
+    '<button class="btn ghost" data-act="export">Sicherung herunterladen (mit Etiketten)</button></div>' +
     '<p class="note">Die Excel-Datei hat den Aufbau der Vorlage und lässt sich wieder importieren.</p>' +
     '<div class="sec">Konto</div><div class="fgrid"><button class="btn ghost" data-act="pw">Passwort ändern</button><button class="btn ghost" data-act="logout">Abmelden</button></div>' +
     '<div class="btns" style="margin-top:22px"><button class="btn ghost danger" data-act="wipe">Alle meine Daten löschen</button></div>' +
@@ -953,7 +953,7 @@ export function pwSheet(err) {
 }
 export function wipeSheet(D) {
   return '<h2>Alle Daten löschen</h2><p class="sub">Löscht ' + plural(D.wines.length, 'Wein', 'Weine') + ' mit allen Käufen, Getrunken-Einträgen und Etiketten sowie ' + plural(D.wishlist.length, 'Wunsch', 'Wünsche') + ' aus deinem Konto. Das lässt sich nicht rückgängig machen. Das Konto selbst bleibt bestehen.</p>' +
-    '<div class="fgrid" style="margin-top:14px"><button class="btn ghost" data-act="export-xlsx">Vorher als Excel sichern</button></div>' +
+    '<div class="fgrid" style="margin-top:14px"><button class="btn ghost" data-act="export-xlsx">Vorher als Excel sichern</button><button class="btn ghost" data-act="export">Vorher Sicherung mit Etiketten</button></div>' +
     '<form data-form="wipe" style="display:flex;flex-direction:column;gap:10px;margin-top:14px"><div class="field"><label for="wipe-ok">Zur Bestätigung LÖSCHEN eintippen</label><input id="wipe-ok" name="ok" autocomplete="off" autocapitalize="characters" required></div>' +
     '<div class="btns"><button class="btn ghost" type="button" data-act="settings">Abbrechen</button><button class="btn danger" type="submit">Endgültig löschen</button></div></form>';
 }

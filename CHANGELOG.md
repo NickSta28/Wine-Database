@@ -3,6 +3,9 @@
 Neueste Version oben. Die Versionsnummer steht in der App unter Einstellungen.
 Schema: **Hauptversion.Funktionsstufe.Korrektur** – neue Funktionsblöcke erhöhen die mittlere Zahl (1.1, 1.2 …), kleinere Verbesserungen und Korrekturen die letzte.
 
+## 1.4.4 – 14.12.2026
+- Sicherung (JSON) enthält jetzt die Etikettenfotos; „Alle Daten löschen“ bietet die Sicherung vorab an. Der Import liest die Fotos wieder ein
+
 ## 1.4.3 – 30.11.2026
 - Kaufberatung: Rebsorte in „Schaffst du das im Fenster?“ antippen öffnet ihre Weine im Trinkfenster-Überblick (dringend zuerst), mit Rückweg zur Kaufberatung; ebenso die Einträge unter „Erst trinken, nicht kaufen“
 

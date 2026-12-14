@@ -49,6 +49,14 @@ export async function shrinkImage(file, max = 1200, quality = 0.82) {
     return await new Promise((res) => c.toBlob(res, 'image/jpeg', quality));
   } finally { URL.revokeObjectURL(url); }
 }
+export function blobToB64(blob) {
+  return new Promise((res, rej) => {
+    const r = new FileReader();
+    r.onload = () => res(String(r.result).split(',')[1] || '');
+    r.onerror = () => rej(r.error);
+    r.readAsDataURL(blob);
+  });
+}
 export function b64ToBlob(b64, type) {
   const bin = atob(b64); const u = new Uint8Array(bin.length);
   for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
