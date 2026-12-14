@@ -52,8 +52,10 @@ function aromaBlock(S, f, which) {
 
 export function formView(S, D) {
   const f = S.sf, sc = SAT.scales(f.level, f.wine_kind), w = f.wine_id ? D.byId.get(f.wine_id) : null;
-  const sections = SAT.SECTIONS.map(([title, fields]) => '<div class="sec">' + title + '</div><div class="card sf-card">' + fields.filter(([, , lv, kd]) => (!lv || lv === f.level) && (!kd || kd === f.wine_kind)).map(([fld, label]) =>
-    fld === '@nose' ? row(label, aromaBlock(S, f, 'nose')) : fld === '@palate' ? row(label, aromaBlock(S, f, 'palate')) : row(label, opts(fld, sc[fld], f[fld]))).join('') + '</div>').join('');
+  const ICON = { Aussehen: 'eye', Nase: 'scent', Gaumen: 'drop', Fazit: 'star' };
+  const sec = (title, ic, inner) => '<section class="sf-sec"><h2 class="sf-h">' + icon(ic) + '<span>' + title + '</span></h2>' + inner + '</section>';
+  const sections = SAT.SECTIONS.map(([title, fields]) => sec(title, ICON[title], '<div class="card sf-card">' + fields.filter(([, , lv, kd]) => (!lv || lv === f.level) && (!kd || kd === f.wine_kind)).map(([fld, label]) =>
+    fld === '@nose' ? row(label, aromaBlock(S, f, 'nose')) : fld === '@palate' ? row(label, aromaBlock(S, f, 'palate')) : row(label, opts(fld, sc[fld], f[fld]))).join('') + '</div>')).join('');
   const head = w
     ? '<div class="card sf-card"><b>' + esc(w.name) + '</b><div class="sub" style="font-size:13px">' + esc(wineLine(w)) + (w.stock > 0 ? ' · im Keller' : ' · nicht im Keller') + '</div></div>'
     : '<div class="card sf-card"><div class="field"><label for="sf-name">Wein *</label><input id="sf-name" data-sf="wname" list="dl-sfwines" autocomplete="off" value="' + esc(f.wname || '') + '" placeholder="Name – oder einen Wein aus dem Keller wählen"></div>' +
@@ -62,13 +64,13 @@ export function formView(S, D) {
       '<div class="field" style="flex:0 0 96px"><label for="sf-vin">Jahrgang</label><input id="sf-vin" data-sf="wvintage" inputmode="numeric" value="' + esc(f.wvintage || '') + '"></div></div>' +
       '<div class="field"><label for="sf-grape">Rebsorte / Region (optional)</label><input id="sf-grape" data-sf="wgrape" autocomplete="off" value="' + esc(f.wgrape || '') + '"></div></div>';
   return '<a class="back" href="#/verkostung">' + icon('back') + 'Verkostung</a><div class="top"><div><div class="eyebrow">WSET · SAT</div><h1>' + (f.tid ? 'Verkostung bearbeiten' : 'Neue Verkostung') + '</h1></div></div>' +
-    '<form data-form="sat" novalidate>' + head +
-    '<div class="card sf-card" style="margin-top:12px">' + row('Level', opts('level', [['2', 'Level 2'], ['3', 'Level 3']], String(f.level))) +
+    '<form data-form="sat" class="sf" novalidate>' + head +
+    '<div class="card sf-card">' + row('Level', opts('level', [['2', 'Level 2'], ['3', 'Level 3']], String(f.level))) +
     row('Weinart', opts('wine_kind', SAT.KINDS, f.wine_kind)) +
-    '<div class="field" style="margin-top:12px"><label for="sf-date">Datum</label><input id="sf-date" data-sf="tasted_on" type="date" value="' + esc(f.tasted_on) + '"></div>' +
+    '<div class="field"><label for="sf-date">Datum</label><input id="sf-date" data-sf="tasted_on" type="date" value="' + esc(f.tasted_on) + '"></div>' +
     row('Anlass', opts('source', SAT.SOURCES, f.source)) +
     '<label class="sf-sw"><input type="checkbox" data-sf="blind"' + (f.blind ? ' checked' : '') + '> Blind verkostet</label></div>' +
     sections +
-    '<div class="sec">Notiz</div><div class="field"><textarea data-sf="notes" rows="3" placeholder="Eigene Anmerkungen (optional)">' + esc(f.notes || '') + '</textarea></div>' +
-    '<div class="btns" style="margin:20px 0 40px">' + (f.tid ? '<button type="button" class="btn ghost" data-act="sf-del" style="color:#8A2B33">Löschen</button>' : '<a class="btn ghost" href="#/verkostung">Abbrechen</a>') + '<button class="btn" type="submit">Speichern</button></div></form>';
+    sec('Notiz', 'edit', '<div class="field"><textarea data-sf="notes" rows="3" placeholder="Eigene Anmerkungen (optional)">' + esc(f.notes || '') + '</textarea></div>') +
+    '<div class="btns">' + (f.tid ? '<button type="button" class="btn ghost" data-act="sf-del" style="color:#8A2B33">Löschen</button>' : '<a class="btn ghost" href="#/verkostung">Abbrechen</a>') + '<button class="btn" type="submit">Speichern</button></div></form>';
 }
