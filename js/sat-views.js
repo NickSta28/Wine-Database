@@ -70,9 +70,9 @@ export function formView(S, D) {
     row('Anlass', opts('source', SAT.SOURCES, f.source)) +
     '<label class="sf-sw"><input type="checkbox" data-sf="blind"' + (f.blind ? ' checked' : '') + '> Blind verkostet</label></div>';
   const head = sec('Verkostungs-Eckdaten', 'eckdaten', headInner + settings);
-  return '<a class="back" href="#/verkostung">' + icon('back') + 'Verkostung</a><div class="top"><div><div class="eyebrow">WSET · SAT</div><h1>' + (f.tid ? 'Verkostung bearbeiten' : 'Neue Verkostung') + '</h1></div></div>' +
+  return '<a class="back" href="' + (f.from ? '#/wein/' + f.from : '#/verkostung') + '">' + icon('back') + (f.from ? 'Zurück zum Wein' : 'Verkostung') + '</a><div class="top"><div><div class="eyebrow">WSET · SAT</div><h1>' + (f.tid ? 'Verkostung bearbeiten' : 'Neue Verkostung') + '</h1></div></div>' +
     '<form data-form="sat" class="sf" novalidate>' + head +
     sections +
     sec('Notiz', 'notiz', '<div class="field"><textarea data-sf="notes" rows="3" placeholder="Eigene Anmerkungen (optional)">' + esc(f.notes || '') + '</textarea></div>') +
-    '<div class="btns">' + (f.tid ? '<button type="button" class="btn ghost" data-act="sf-del" style="color:#8A2B33">Löschen</button>' : '<a class="btn ghost" href="#/verkostung">Abbrechen</a>') + '<button class="btn" type="submit">Speichern</button></div></form>';
+    '<div class="btns">' + (f.tid ? '<button type="button" class="btn ghost" data-act="sf-del" style="color:#8A2B33">Löschen</button>' : '<a class="btn ghost" href="' + (f.from ? '#/wein/' + f.from : '#/verkostung') + '">Abbrechen</a>') + '<button class="btn" type="submit">Speichern</button></div></form>';
 }

@@ -231,6 +231,7 @@ function initSatForm(r) {
     S.sf = { tid: null, wine_id: w ? w.id : null, tasted_on: today(), ...SAT.blank(w) };
     if (w) { S.sf.wine_kind = SAT.kindOfWine(w.wine_type); SAT.sanitize(S.sf); }
     const dr = r.params.get('drink'); if (dr) S.sf.drink_id = dr;
+    if (w) { S.sf.from = w.id; const dd = dr && S.data.drinks.find((x) => x.id === dr); if (dd && dd.drunk_on) S.sf.tasted_on = dd.drunk_on; }
   } else {
     const t = D.tastings.find((x) => x.id === r.arg);
     S.sf = t ? { ...t, tid: t.id, nose_aromas: (t.nose_aromas || []).slice(), palate_aromas: (t.palate_aromas || []).slice(), notes: t.notes || '' } : null;
@@ -258,7 +259,8 @@ async function saveSat(f) {
     for (const k of SAT.FIELDS) row[k] = sf[k] || null;
     if (sf.drink_id) row.drink_id = sf.drink_id;
     if (sf.tid) await api.patch('tastings', { id: 'eq.' + sf.tid }, row); else await api.insert('tastings', [row]);
-    S.sf = null; await reload(); location.hash = '#/verkostung'; toast('Verkostung gespeichert');
+    const back = sf.from && !(S.D.byId.get(sf.from) || {}).tasting_only ? '#/wein/' + sf.from : '#/verkostung';
+    S.sf = null; await reload(); location.hash = back; toast('Verkostung gespeichert');
   });
 }
 
@@ -305,9 +307,10 @@ const actions = {
     const out = {
       format: 'wine-database', version: 1, exported_at: new Date().toISOString(),
       producers: d.producers.map((p) => ({ name: p.name, cap_color: p.cap_color })),
-      wines: d.wines.map((w) => ({ key: w.id, producer: (d.producers.find((p) => p.id === w.producer_id) || {}).name || null, name: w.name, grape: w.grape, wine_type: w.wine_type, style: w.style, region: w.region, vintage: w.vintage, description: w.description, my_note: w.my_note, drink_from: w.drink_from, peak_from: w.peak_from, peak_to: w.peak_to, drink_to: w.drink_to, window_src: w.window_src, ...(w.label_path ? { label: w.id } : {}) })),
+      wines: d.wines.map((w) => ({ key: w.id, tasting_only: !!w.tasting_only, producer: (d.producers.find((p) => p.id === w.producer_id) || {}).name || null, name: w.name, grape: w.grape, wine_type: w.wine_type, style: w.style, region: w.region, vintage: w.vintage, description: w.description, my_note: w.my_note, drink_from: w.drink_from, peak_from: w.peak_from, peak_to: w.peak_to, drink_to: w.drink_to, window_src: w.window_src, ...(w.label_path ? { label: w.id } : {}) })),
       purchases: d.purchases.map((p) => ({ wine: p.wine_id, purchased_on: p.purchased_on, merchant: p.merchant, qty: p.qty, price: p.price })),
-      drinks: d.drinks.map((x) => ({ wine: x.wine_id, drunk_on: x.drunk_on, qty: x.qty, note: x.note, buy_again: x.buy_again, occasion: x.occasion, rating: x.rating, maturity: x.maturity })),
+      drinks: d.drinks.map((x) => ({ key: x.id, wine: x.wine_id, drunk_on: x.drunk_on, qty: x.qty, note: x.note, buy_again: x.buy_again, occasion: x.occasion, rating: x.rating, maturity: x.maturity })),
+      tastings: (d.tastings || []).map(({ id, user_id, created_at, updated_at, wine_id, drink_id, ...x }) => ({ wine: wine_id, drink: drink_id || null, ...x })),
       wishlist: d.wishlist.map(({ id, user_id, created_at, ...x }) => x), labels: {}
     };
     // Etikettenfotos als Base64 in die Sicherung (Import liest sie wieder ein)
@@ -423,7 +426,7 @@ const forms = {
       const own = { user_id: 'eq.' + uid() };
       const labels = S.data.wines.map((w) => w.label_path).filter(Boolean);
       for (let i = 0; i < labels.length; i += 100) await api.deleteLabels(labels.slice(i, i + 100));
-      for (const [t, pct] of [['drinks', 30], ['purchases', 50], ['wines', 70], ['producers', 85], ['wishlist', 92], ['settings', 97]]) {
+      for (const [t, pct] of [['tastings', 20], ['drinks', 30], ['purchases', 50], ['wines', 70], ['producers', 85], ['wishlist', 92], ['settings', 97]]) {
         const tx = $('#prog-text'), b = $('#prog-bar'); if (tx) tx.textContent = 'Lösche ' + t + ' …'; if (b) b.style.width = pct + '%';
         await api.remove(t, own);
       }
@@ -475,14 +478,16 @@ const forms = {
     const qty = Math.max(1, Math.min(intOrNull(f.elements.qty.value) || 1, max));
     const row = { qty, drunk_on: f.elements.drunk_on.value || null, note: txt(f.elements.note.value), occasion: txt(f.elements.occasion.value), buy_again: S.form.buyAgain || null, rating: S.form.rating || null, maturity: S.form.maturity || null };
     await guard(async () => {
+      let newId = did;
       if (did) await api.patch('drinks', { id: 'eq.' + did }, row);
-      else await api.insert('drinks', [{ wine_id: w.id, ...row }]);
+      else { const [nd] = await api.insert('drinks', [{ wine_id: w.id, ...row }]); newId = nd.id; }
       // Reife-Notiz passt das Fenster der übrigen Flaschen an (nicht bei eigener Angabe)
       const left = w.stock - (old ? 0 : qty), cur = R.windowOf(w);
       const nw = row.maturity && (!old || old.maturity !== row.maturity) && left > 0 && cur.src !== 'own' ? R.adjust(cur.win, row.maturity, Number(String(row.drunk_on || '').slice(0, 4)) || R.nowYear()) : null;
       const changed = nw && nw.join() !== cur.win.join();
       if (changed) await api.patch('wines', { id: 'eq.' + w.id }, { drink_from: nw[0], peak_from: nw[1], peak_to: nw[2], drink_to: nw[3], window_src: 'note' });
       closeSheet(); await reload();
+      if (f.elements.sat && f.elements.sat.checked) { location.hash = '#/verkostung/neu?wine=' + w.id + '&drink=' + newId; toast('Gespeichert · jetzt die Verkostung'); return; }
       toast(changed ? 'Gespeichert · Trinkfenster jetzt ' + nw[0] + '–' + nw[3] : did ? 'Eintrag aktualisiert' : 'Zum Wohl! Eintrag gespeichert');
     });
   },
@@ -629,20 +634,26 @@ async function runImport(j) {
       return {
         id: wineId.get(String(w.key)), producer_id: w.producer ? prodId.get(w.producer.trim().toLowerCase()) || null : null,
         name: w.name, grape: w.grape || null, wine_type: w.wine_type || 'Weißwein', style: w.style || null, region: w.region || null,
-        vintage: w.vintage || null, description: w.description || null, my_note: w.my_note || null, label_path: labelPath.get(String(w.key)) || null,
+        tasting_only: !!w.tasting_only, vintage: w.vintage || null, description: w.description || null, my_note: w.my_note || null, label_path: labelPath.get(String(w.key)) || null,
         drink_from: win[0], peak_from: win[1], peak_to: win[2], drink_to: win[3], window_src: src
       };
     });
     await chunk('wines', wines); for (let i = 0; i < j.wines.length; i++) done++; prog('Weine angelegt');
     const wid = (k) => wineId.get(String(k));
     await chunk('purchases', (j.purchases || []).filter((p) => wid(p.wine)).map((p) => ({ wine_id: wid(p.wine), purchased_on: p.purchased_on || null, merchant: p.merchant || null, qty: p.qty, price: p.price == null ? null : p.price })));
-    await chunk('drinks', (j.drinks || []).filter((d) => wid(d.wine)).map((d) => ({ wine_id: wid(d.wine), drunk_on: d.drunk_on || null, qty: d.qty || 1, note: d.note || null, buy_again: d.buy_again || null, occasion: d.occasion || null, rating: d.rating || null, maturity: d.maturity || null })));
+    const drinkId = new Map();
+    await chunk('drinks', (j.drinks || []).filter((d) => wid(d.wine)).map((d) => { const id = uuid(); if (d.key) drinkId.set(String(d.key), id); return { id, wine_id: wid(d.wine), drunk_on: d.drunk_on || null, qty: d.qty || 1, note: d.note || null, buy_again: d.buy_again || null, occasion: d.occasion || null, rating: d.rating || null, maturity: d.maturity || null }; }));
     prog('Käufe und Getrunken-Einträge angelegt');
+    if ((j.tastings || []).length) {
+      const TK = ['tasted_on', 'level', 'source', 'blind', 'wine_kind', 'clarity', 'depth', 'hue', 'nose_clean', 'nose_intensity', 'development', 'nose_aromas', 'sweetness', 'acidity', 'tannin', 'alcohol', 'body', 'palate_intensity', 'palate_aromas', 'finish', 'quality', 'readiness', 'notes'];
+      await chunk('tastings', j.tastings.filter((t) => wid(t.wine)).map((t) => ({ wine_id: wid(t.wine), drink_id: t.drink ? drinkId.get(String(t.drink)) || null : null, ...Object.fromEntries(TK.filter((k) => t[k] !== undefined).map((k) => [k, t[k]])) })));
+    }
     if ((j.wishlist || []).length) await chunk('wishlist', j.wishlist.map((x) => ({ producer: x.producer || null, name: x.name, grape: x.grape || null, wine_type: x.wine_type || null, region: x.region || null, vintage: x.vintage || null, idea_source: x.idea_source || null, merchant: x.merchant || null, price: x.price == null ? null : x.price, url: x.url || null, note: x.note || null })));
     prog('Wunschliste angelegt');
     await load(); closeSheet(); render();
     const parts = [];
     if (j.wines.length) parts.push(j.wines.length + ' Weine');
+    if ((j.tastings || []).length) parts.push(j.tastings.length + ' Verkostungen');
     if ((j.wishlist || []).length) parts.push(j.wishlist.length + ' Wünsche');
     toast((parts.join(' und ') || 'Nichts') + ' importiert' + (failed ? ' · ' + failed + ' Etiketten fehlgeschlagen' : ''), failed > 0);
   } catch (e) {

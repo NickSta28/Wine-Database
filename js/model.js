@@ -16,7 +16,8 @@ const byDateDesc = (k) => (a, b) => String(b[k] || '').localeCompare(String(a[k]
 
 export function derive(data) {
   const prod = new Map(data.producers.map((p) => [p.id, p]));
-  const pur = new Map(), dr = new Map();
+  const pur = new Map(), dr = new Map(), tas = new Map();
+  for (const t of data.tastings || []) (tas.get(t.wine_id) || tas.set(t.wine_id, []).get(t.wine_id)).push(t);
   for (const p of data.purchases) (pur.get(p.wine_id) || pur.set(p.wine_id, []).get(p.wine_id)).push(p);
   for (const d of data.drinks) (dr.get(d.wine_id) || dr.set(d.wine_id, []).get(d.wine_id)).push(d);
 
@@ -37,6 +38,7 @@ export function derive(data) {
       ...w,
       producer: p ? p.name : '',
       cap_color: p ? p.cap_color : null,
+      tastings: (tas.get(w.id) || []).slice().sort(byDateDesc('tasted_on')),
       purchases, drinks, bought, drunk, stock, avgPrice,
       value: avgPrice != null ? stock * avgPrice : 0,
       spent: ps,

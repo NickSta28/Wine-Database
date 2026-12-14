@@ -5,6 +5,7 @@ import { VERSION } from './version.js';
 import { ROLES, headers } from './excel.js';
 import * as R from './reife.js';
 import * as K from './kauf.js';
+import * as SAT from './sat.js';
 
 /* ---------- Icons ---------- */
 const P = {
@@ -272,13 +273,18 @@ export function detailView(S, D, w, opts = {}) {
     ['Preis', w.avgPrice != null ? eur2(w.avgPrice) + ' / Fl.' : ''], ['Gekauft gesamt', w.bought ? fl(w.bought) + (w.spent ? ' · ' + eur2(w.spent) : '') : ''],
     ['Fach', w.fach], ['Händler', w.merchants.join(', ')]].filter((x) => x[1] !== '' && x[1] != null);
   if (facts.length % 2) facts.push(['', '']);
-  const evs = [...w.purchases.map((p) => ({ k: 'p', d: p.purchased_on, x: p })), ...w.drinks.map((d) => ({ k: 'd', d: d.drunk_on, x: d }))]
+  const evs = [...w.purchases.map((p) => ({ k: 'p', d: p.purchased_on, x: p })), ...w.drinks.map((d) => ({ k: 'd', d: d.drunk_on, x: d })), ...w.tastings.filter((t) => !t.drink_id).map((t) => ({ k: 's', d: t.tasted_on, x: t }))]
     .sort((a, b) => String(b.d || '').localeCompare(String(a.d || '')));
-  const ev = (e) => e.k === 'p'
+  const satTxt = (t) => 'Level ' + t.level + (t.quality ? ' · ' + SAT.labelOf(t.level, t.wine_kind, 'quality', t.quality) : '');
+  const ev = (e) => e.k === 's'
+    ? '<div class="ev"><span class="ico sat">' + icon('note') + '</span><span class="tx"><span class="t" style="display:block">Verkostung (SAT)</span><span class="s">' + esc([deDate(e.x.tasted_on), satTxt(e.x), SAT.summary(e.x)].filter(Boolean).join(' · ')) + '</span></span>' +
+      '<a class="del" href="#/verkostung/' + e.x.id + '" aria-label="Verkostung bearbeiten">' + icon('edit') + '</a></div>'
+    : e.k === 'p'
     ? '<div class="ev"><span class="ico">' + icon('plus') + '</span><span class="tx"><span class="t" style="display:block">Kauf · ' + fl(e.x.qty) + (e.x.price != null ? ' à ' + eur2(e.x.price) : '') + '</span><span class="s">' + esc([deDate(e.x.purchased_on) || 'Datum unbekannt', e.x.merchant].filter(Boolean).join(' · ')) + '</span></span>' +
       (e.x.price != null ? '<span style="font:500 14px var(--sans)">' + eur2(e.x.price * e.x.qty) + '</span>' : '') + '<button class="del" data-act="edit-purchase" data-id="' + e.x.id + '" aria-label="Kauf bearbeiten">' + icon('edit') + '</button></div>'
     : '<div class="ev"><span class="ico dr">' + icon('glass') + '</span><span class="tx"><span class="t" style="display:block">Getrunken' + (e.x.qty > 1 ? ' · ' + fl(e.x.qty) : '') + (e.x.buy_again ? ' · nochmal kaufen: ' + BUY_AGAIN.find((y) => y[0] === e.x.buy_again)[1] : '') + '</span>' +
-      '<span class="s">' + esc([deDate(e.x.drunk_on) || 'Datum unbekannt', e.x.occasion, MAT_TXT[e.x.maturity] && 'Reife: ' + MAT_TXT[e.x.maturity]].filter(Boolean).join(' · ')) + '</span>' + starsShow(e.x.rating) + (e.x.note ? '<span class="n" style="display:block">„' + esc(e.x.note) + '“</span>' : '') + '</span>' +
+      '<span class="s">' + esc([deDate(e.x.drunk_on) || 'Datum unbekannt', e.x.occasion, MAT_TXT[e.x.maturity] && 'Reife: ' + MAT_TXT[e.x.maturity]].filter(Boolean).join(' · ')) + '</span>' + starsShow(e.x.rating) + (e.x.note ? '<span class="n" style="display:block">„' + esc(e.x.note) + '“</span>' : '') +
+      (w.tastings.find((t) => t.drink_id === e.x.id) ? '<a class="satchip" href="#/verkostung/' + w.tastings.find((t) => t.drink_id === e.x.id).id + '">' + icon('note') + 'SAT · ' + esc(satTxt(w.tastings.find((t) => t.drink_id === e.x.id))) + '</a>' : '') + '</span>' +
       '<button class="del" data-act="edit-drink" data-id="' + e.x.id + '" aria-label="Getrunken-Eintrag bearbeiten">' + icon('edit') + '</button></div>';
   const url = w.label_path && S.urls[w.label_path];
   return '<div style="display:flex;justify-content:space-between;align-items:center">' + (opts.split ? '<span></span>' : backBtn(S.backHref || '#/regal', S.backLabel || 'Zurück')) +
@@ -292,6 +298,7 @@ export function detailView(S, D, w, opts = {}) {
     (w.style ? '<span class="tag">' + esc(w.style) + '</span>' : '') + (ba ? '<span class="tag" style="background:#DCE5D0">Nochmal kaufen: ' + ba + '</span>' : '') + '</div>' +
     '<div class="kpis"><div class="kpi dark"><div class="l">Im Keller</div><div class="v">' + fl(w.stock) + '</div></div><div class="kpi"><div class="l">Getrunken</div><div class="v">' + fl(w.drunk) + '</div></div><div class="kpi"><div class="l">Lagerwert</div><div class="v">' + eur(w.value) + '</div></div></div>' +
     '<div class="btns"><button class="btn" data-act="drink" data-id="' + w.id + '"' + (w.stock ? '' : ' disabled') + '>' + icon('glass') + 'Flasche getrunken</button><button class="btn ghost" data-act="purchase" data-id="' + w.id + '">' + icon('plus') + 'Kauf erfassen</button></div>' +
+    '<div class="btns" style="margin-top:8px"><a class="btn ghost" href="#/verkostung/neu?wine=' + w.id + '">' + icon('note') + 'Verkostung erfassen (SAT)</a></div>' +
     reifeCard(w) + '<div class="sec">Steckbrief</div><div class="card facts">' + facts.map(([l, v]) => '<div><div class="l">' + esc(l) + '</div><div class="v">' + esc(v) + '</div></div>').join('') + '</div>' +
     (evs.length ? '<div class="sec">Verlauf</div><div class="card">' + evs.map(ev).join('') + '</div>' : '') +
     (w.my_note ? '<div class="sec">Meine Notiz</div><div class="card quote">' + esc(w.my_note) + '</div>' : '') +
@@ -474,6 +481,7 @@ export function drinkSheet(S, w, d = null) {
     '<p class="note" id="mat-hint" data-left="' + Math.max(0, w.stock - (d ? 0 : 1)) + '">' + esc(maturityHint(S.form.maturity, Math.max(0, w.stock - (d ? 0 : 1)))) + '</p>' +
     '<div class="sec">Würdest du ihn nochmal kaufen?</div><div class="opts" data-grp="again" role="group" aria-label="Nochmal kaufen">' +
     BUY_AGAIN.map(([k, l]) => '<button type="button" data-act="buy-again" data-k="' + k + '" aria-pressed="' + (sel === k) + '">' + l + '</button>').join('') + '</div>' +
+    (d && w.tastings.some((t) => t.drink_id === d.id) ? '' : '<label class="sf-sw" style="margin-top:14px"><input type="checkbox" name="sat"> Mit SAT-Notiz (nach dem Speichern)</label>') +
     '<div class="btns" style="margin-top:20px">' + (d ? '<button type="button" class="btn ghost" data-act="del-drink" data-id="' + d.id + '" style="color:#8A2B33">Löschen</button>' : '<button type="button" class="btn ghost" data-act="close">Abbrechen</button>') +
     '<button class="btn" type="submit">Speichern</button></div></form>';
 }

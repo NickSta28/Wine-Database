@@ -1,4 +1,5 @@
 import { windowOf } from './reife.js';
+import * as SAT from './sat.js';
 // Excel-Import und -Export: Blätter erkennen, Spalten zuordnen, Werte prüfen, in das Importformat umwandeln.
 import { TYPES } from './model.js';
 
@@ -278,6 +279,7 @@ export function exportSheets(D) {
   const name = (w) => [w.producer || '', w.name, w.vintage || ''];
   const wines = D.wines.slice().sort((a, b) => (a.producer || '').localeCompare(b.producer || '') || a.name.localeCompare(b.name) || (a.vintage || 0) - (b.vintage || 0));
   const byId = new Map(D.wines.map((w) => [w.id, w]));
+  const byAll = D.byId;
   const sortD = (k) => (a, b) => String(a[k] || '').localeCompare(String(b[k] || ''));
   return [
     { name: 'Weine', cols: [{ h: 'Weingut', w: 24 }, { h: 'Wein', w: 34 }, { h: 'Jahrgang', w: 10 }, { h: 'Weinart', w: 13 }, { h: 'Rebsorte', w: 18 }, { h: 'Region', w: 16 }, { h: 'Geschmack', w: 12 },
@@ -290,6 +292,14 @@ export function exportSheets(D) {
       rows: D.drinks.filter((d) => byId.has(d.wine_id)).sort(sortD('drunk_on')).map((d) => [...name(byId.get(d.wine_id)), d.drunk_on || '', d.qty, d.note || '', d.buy_again || '', d.occasion || '', d.rating || '', MAT_X[d.maturity] || '']) },
     { name: 'Wunschliste', cols: [{ h: 'Weingut', w: 24 }, { h: 'Wein', w: 34 }, { h: 'Jahrgang', w: 10 }, { h: 'Weinart', w: 13 }, { h: 'Rebsorte', w: 18 }, { h: 'Region', w: 16 }, { h: 'Händler', w: 16 },
       { h: 'Preis', w: 11, eur: true }, { h: 'Link', w: 30 }, { h: 'Idee von', w: 18 }, { h: 'Notiz', w: 34 }],
-      rows: D.wishlist.map((x) => [x.producer || '', x.name, x.vintage || '', x.wine_type || '', x.grape || '', x.region || '', x.merchant || '', x.price != null ? Number(x.price) : '', x.url || '', x.idea_source || '', x.note || '']) }
+      rows: D.wishlist.map((x) => [x.producer || '', x.name, x.vintage || '', x.wine_type || '', x.grape || '', x.region || '', x.merchant || '', x.price != null ? Number(x.price) : '', x.url || '', x.idea_source || '', x.note || '']) },
+    // Verkostungen (WSET-SAT): nur zum Lesen, wird beim Import nicht eingelesen
+    { name: 'Verkostungen', cols: [{ h: 'Weingut', w: 24 }, { h: 'Wein', w: 34 }, { h: 'Jahrgang', w: 10 }, { h: 'Datum', w: 12, date: true }, { h: 'Level', w: 8 }, { h: 'Anlass', w: 12 }, { h: 'Blind', w: 8 },
+      ...['Klarheit', 'Farbtiefe', 'Farbton', 'Reintönigkeit', 'Intensität Nase', 'Entwicklung', 'Aromen Nase', 'Süsse', 'Säure', 'Tannin', 'Alkohol', 'Körper', 'Intensität Gaumen', 'Aromen Gaumen', 'Abgang', 'Qualität', 'Trinkreife'].map((h) => ({ h, w: h.startsWith('Aromen') ? 40 : 14 })), { h: 'Notiz', w: 40 }],
+      rows: (D.tastings || []).filter((t) => byAll.has(t.wine_id)).slice().sort((a, b) => String(a.tasted_on || '').localeCompare(String(b.tasted_on || ''))).map((t) => {
+        const L = (f) => (t[f] ? SAT.labelOf(t.level, t.wine_kind, f, t[f]) : '');
+        return [...name(byAll.get(t.wine_id)), t.tasted_on || '', t.level, (SAT.SOURCES.find((s) => s[0] === t.source) || [0, ''])[1], t.blind ? 'ja' : '', L('clarity'), L('depth'), L('hue'), L('nose_clean'), L('nose_intensity'), L('development'), (t.nose_aromas || []).join('; '),
+          L('sweetness'), L('acidity'), L('tannin'), L('alcohol'), L('body'), L('palate_intensity'), (t.palate_aromas || []).join('; '), L('finish'), L('quality'), L('readiness'), t.notes || ''];
+      }) }
   ];
 }
