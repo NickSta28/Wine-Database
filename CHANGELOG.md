@@ -3,6 +3,9 @@
 Neueste Version oben. Die Versionsnummer steht in der App unter Einstellungen.
 Schema: **Hauptversion.Funktionsstufe.Korrektur** – neue Funktionsblöcke erhöhen die mittlere Zahl (1.1, 1.2 …), kleinere Verbesserungen und Korrekturen die letzte.
 
+## 1.5.4 – 14.12.2026
+- Verkostung: oberster Bereich heißt „Verkostungs-Eckdaten“; „Wein Eckdaten“ als Zwischenüberschrift über den Weinfeldern
+
 ## 1.5.3 – 14.12.2026
 - Verkostung: Bereich „Wein Eckdaten“ benannt, eigene Symbole für alle Bereiche, kleinere Abstände zwischen den Boxen
 

@@ -802,3 +802,4 @@ a.fab[aria-current=page]{box-shadow:0 0 0 4px #EBD3D7}
 .sf-sw{display:flex;align-items:center;gap:10px;min-height:44px;font:500 14px var(--sans);margin-top:8px}.sf-sw input{width:20px;height:20px}
 
 body.nofab a.fab{display:none}
+.sf-sec>.card+.card{margin-top:10px}
