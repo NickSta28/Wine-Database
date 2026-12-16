@@ -809,3 +809,4 @@ a.del{display:flex;align-items:center;justify-content:center;width:36px;height:3
 .satchip svg{width:14px;height:14px}
 .sf-card>.tight{margin-top:-10px}
 .sf-sec>.card+.card{margin-top:0}
+.sf-add{display:flex;gap:8px;margin-top:6px}.sf-add input{flex:1;min-width:0;height:44px;border:1px solid var(--line);border-radius:12px;padding:0 12px;font:400 16px var(--sans);background:var(--paper2,#FAF7F0)}

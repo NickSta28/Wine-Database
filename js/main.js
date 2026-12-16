@@ -279,6 +279,14 @@ const actions = {
     if (i >= 0) a.splice(i, 1); else if (a.length >= SAT.MAX_AROMAS) { toast('WSET: höchstens ' + SAT.MAX_AROMAS + ' Aromen', true); return; } else a.push(k);
     render();
   },
+  'sf-aroma-add'(el) {
+    const which = el.dataset.w, inp = $('#sfa-' + which), key = which === 'nose' ? 'nose_aromas' : 'palate_aromas';
+    const t = (inp && inp.value || '').trim().slice(0, 40); if (!t) return;
+    const k = SAT.EIGENE + t, a = S.sf[key];
+    if (a.includes(k)) { toast('Schon gewählt', true); return; }
+    if (a.length >= SAT.MAX_AROMAS) { toast('WSET: höchstens ' + SAT.MAX_AROMAS + ' Aromen', true); return; }
+    a.push(k); render();
+  },
   async 'sf-del'() {
     if (!confirm('Diese Verkostung löschen?')) return;
     const t = S.sf, w = S.D.byId.get(t.wine_id);
@@ -666,6 +674,10 @@ document.addEventListener('click', (ev) => {
   const el = ev.target.closest('[data-act]'); if (!el) return;
   const fn = actions[el.dataset.act]; if (!fn) return;
   ev.preventDefault(); guard(() => fn(el));
+});
+document.addEventListener('keydown', (ev) => {
+  const t = ev.target; if (ev.key !== 'Enter' || !t || !t.dataset || !t.dataset.aroin) return;
+  ev.preventDefault(); const b = t.parentElement.querySelector('[data-act=sf-aroma-add]'); if (b) b.click();
 });
 document.addEventListener('toggle', (ev) => {
   const d = ev.target; if (!d || !d.classList || !d.classList.contains('sf-grp') || !S.sfOpen) return;

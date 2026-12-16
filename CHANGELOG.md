@@ -3,6 +3,9 @@
 Neueste Version oben. Die Versionsnummer steht in der App unter Einstellungen.
 Schema: **Hauptversion.Funktionsstufe.Korrektur** – neue Funktionsblöcke erhöhen die mittlere Zahl (1.1, 1.2 …), kleinere Verbesserungen und Korrekturen die letzte.
 
+## 1.6.2 – 16.12.2026
+- Verkostung: zusätzlicher Abschnitt „Weitere Aromen (nicht im WSET-Schema)“ mit typischen Begriffen (z. B. Kiwi, Cassis, Maracuja, Holunder, Brennnessel, Kreide) und Feld „Eigenes Aroma“; WSET-Aromen bleiben unverändert getrennt davon
+
 ## 1.6.1 – 14.12.2026
 - Verkostung: „Verkostungs-Eckdaten“ als ein gemeinsamer heller Bereich; engere Abstände zwischen Wein, Weingut, Rebsorte sowie Weinart und Datum
 

@@ -44,10 +44,15 @@ const row = (label, html) => '<div class="sf-row"><div class="sf-lbl">' + esc(la
 function aromaBlock(S, f, which) {
   const key = which === 'nose' ? 'nose_aromas' : 'palate_aromas', sel = f[key] || [];
   const lex = SAT.lexicon(f.level, f.wine_kind);
-  const body = SAT.STAGES.map(([st, stl]) => (lex[st] || []).length ? '<div class="sf-stage">' + stl + 'aromen</div>' + lex[st].map(([g, terms]) =>
-    '<details class="sf-grp" data-g="' + which + '|' + esc(g) + '"' + ((S.sfOpen || new Set()).has(which + '|' + g) ? ' open' : '') + '><summary>' + esc(g) + (terms.some((t) => sel.includes(SAT.aromaKey(g, t))) ? ' <b>·</b>' : '') + '</summary><div class="sf-aro">' +
-    terms.map((t) => '<button type="button" class="chip" data-act="sf-aroma" data-w="' + which + '" data-k="' + esc(SAT.aromaKey(g, t)) + '" aria-pressed="' + sel.includes(SAT.aromaKey(g, t)) + '">' + esc(t) + '</button>').join('') + '</div></details>').join('') : '').join('');
-  return '<div class="sf-count">' + sel.length + ' / ' + SAT.MAX_AROMAS + ' gewählt <span class="opt">(WSET: 6–8 Aromen)</span></div>' + body;
+  const nice = (g) => g.replace(SAT.ZUSATZ, '');
+  const chip = (k, label) => '<button type="button" class="chip" data-act="sf-aroma" data-w="' + which + '" data-k="' + esc(k) + '" aria-pressed="' + sel.includes(k) + '">' + esc(label) + '</button>';
+  const body = SAT.STAGES.map(([st, stl]) => (lex[st] || []).length ? '<div class="sf-stage">' + stl + (st === 'zusatz' ? '' : 'aromen') + '</div>' + lex[st].map(([g, terms]) =>
+    '<details class="sf-grp" data-g="' + which + '|' + esc(g) + '"' + ((S.sfOpen || new Set()).has(which + '|' + g) ? ' open' : '') + '><summary>' + esc(nice(g)) + (terms.some((t) => sel.includes(SAT.aromaKey(g, t))) ? ' <b>·</b>' : '') + '</summary><div class="sf-aro">' +
+    terms.map((t) => chip(SAT.aromaKey(g, t), t)).join('') + '</div></details>').join('') : '').join('');
+  const own = sel.filter((k) => k.startsWith(SAT.EIGENE));
+  const free = '<div class="sf-stage">Eigenes Aroma</div>' + (own.length ? '<div class="sf-aro">' + own.map((k) => chip(k, k.slice(SAT.EIGENE.length))).join('') + '</div>' : '') +
+    '<div class="sf-add"><input id="sfa-' + which + '" data-aroin="' + which + '" placeholder="z. B. Kaktusfeige" autocomplete="off"><button type="button" class="btn ghost small" data-act="sf-aroma-add" data-w="' + which + '">Hinzufügen</button></div>';
+  return '<div class="sf-count">' + sel.length + ' / ' + SAT.MAX_AROMAS + ' gewählt <span class="opt">(WSET: 6–8 Aromen)</span></div>' + body + free;
 }
 
 export function formView(S, D) {
