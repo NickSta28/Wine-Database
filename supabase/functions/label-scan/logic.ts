@@ -54,7 +54,7 @@ export function buildBody(imageB64: string, mediaType: string, model: string) {
     max_tokens: 1600,
     system: SYSTEM,
     tools: [TOOL],
-    tool_choice: { type: 'tool', name: 'record_wine' },
+    tool_choice: { type: 'auto' }, // erzwungenes Tool wird von diesem Modell nicht unterstützt
     messages: [{
       role: 'user',
       content: [

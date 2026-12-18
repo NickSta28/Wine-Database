@@ -37,7 +37,8 @@ test('Antwort ohne Werkzeug-Aufruf ist ein Fehler', () => {
 });
 test('Anfrage: Bild, erzwungenes Werkzeug, Schema passt', () => {
   const b = buildBody('QUJD', 'image/jpeg', 'claude-sonnet-5-5');
-  assert.equal(b.tool_choice.name, 'record_wine');
+  assert.equal(b.tool_choice.type, 'auto');
+  assert.equal(b.tools[0].name, 'record_wine');
   assert.equal(b.messages[0].content[0].source.data, 'QUJD');
   assert.equal(b.tools[0], TOOL);
   assert.ok(TOOL.input_schema.required.every((k) => k in TOOL.input_schema.properties));
