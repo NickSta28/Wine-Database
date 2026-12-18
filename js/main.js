@@ -413,6 +413,8 @@ const actions = {
     const x = S.data.wishlist.find((y) => y.id === el.dataset.id);
     await guard(async () => { await api.remove('wishlist', { id: 'eq.' + el.dataset.id }); if (x && x.label_path) api.deleteLabels([x.label_path]).catch(() => {}); closeSheet(); await reload(); });
   },
+  'wish-filter'(el) { S.wishF = el.dataset.k; $$('[data-act=wish-filter]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.k === S.wishF))); refreshWish(); },
+  'clear-wq'() { S.wishQ = ''; const i = $('#wq'); if (i) { i.value = ''; i.focus(); } const c = $('.search .clr'); if (c) c.classList.add('hidden'); refreshWish(); },
   'wish-shops'(el) { const x = S.data.wishlist.find((y) => y.id === el.dataset.id); if (x) openSheet(V.wishShopsSheet(S, x)); },
   'wish-take'(el) {
     const x = S.data.wishlist.find((y) => y.id === el.dataset.id);
@@ -425,6 +427,7 @@ const actions = {
 };
 
 /* ---------- Foto-Scan: Rahmen und Vorschau ---------- */
+function refreshWish() { const el = $('#wish-list'); if (el) el.innerHTML = V.wishListHtml(S, S.data); }
 function drawScanThumb() {
   const c = $('#scan-thumb'); if (!c || !S.scan) return;
   const b = S.scan.box, p = S.scan.photo, sw = b.w * p.w, sh = b.h * p.h;
@@ -785,6 +788,7 @@ document.addEventListener('input', (ev) => {
   if (t.id === 'q') { S.q = t.value; S.showDrop = !!t.value.trim(); refreshShelf(); return; }
   if (t.id === 'satq') { S.satQ = t.value; refreshSat(); return; }
   if (t.dataset && t.dataset.sf && S.sf) { S.sf[t.dataset.sf] = t.type === 'checkbox' ? t.checked : t.value; return; }
+  if (t.id === 'wq') { S.wishQ = t.value; const c = t.parentElement.querySelector('.clr'); if (c) c.classList.toggle('hidden', !t.value); refreshWish(); return; }
   if (t.id === 'dq') { S.drunkQ = t.value; S.drunkLimit = 40; const c = t.parentElement.querySelector('.clr'); if (c) c.classList.toggle('hidden', !t.value); refreshDrunk(); return; }
   if (t.form && t.form.dataset.form === 'wishscan' && ['producer', 'name', 'vintage'].includes(t.name) && S.scan) {
     const g = (n) => t.form.elements[n].value, row = { producer: g('producer'), name: g('name'), vintage: intOrNull(g('vintage')) };

@@ -3,6 +3,9 @@
 Neueste Version oben. Die Versionsnummer steht in der App unter Einstellungen.
 Schema: **Hauptversion.Funktionsstufe.Korrektur** – neue Funktionsblöcke erhöhen die mittlere Zahl (1.1, 1.2 …), kleinere Verbesserungen und Korrekturen die letzte.
 
+## 1.7.1 – 18.12.2026
+- Wunschliste an den Entwurf angeglichen: Suchfeld, großer Knopf „Foto aufnehmen“ neben „Manuell“, Filter-Chips (Alle, Weiß, Rot, Schaumwein, Per Foto), Etikett-Feld bei jedem Eintrag (Platzhalter ohne Foto), Jahrgang rechts oben, Quelle mit Marker „per Foto“
+
 ## 1.7.0 – 18.12.2026 · Wunschliste per Foto
 - Wunschliste: Kamera-Knopf „Per Foto“. Ein Foto (Magazinseite, Etikett, Händlerseite) genügt: Weingut, Wein, Jahrgang, Rebsorte, Weinart, Geschmack und Beschreibungstext werden erkannt, das Etikett wird zugeschnitten
 - Vorschau vor dem Speichern: Etikett-Rahmen ziehen und in den Ecken anpassen, alle Felder korrigierbar, Marker „erkannt“ / „aus Text“; Region und Preis nur, wenn sie im Bild stehen. Das ganze Foto wird nicht gespeichert, nur der Etikett-Ausschnitt

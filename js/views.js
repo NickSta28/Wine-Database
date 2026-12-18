@@ -497,27 +497,53 @@ export function purchaseSheet(S, D, w, p = null) {
 }
 
 /* ---------- Wunschliste ---------- */
-const photoBtn = (cls) => '<label class="' + cls + '" for="wph" aria-label="Wein per Foto hinzufügen">' + icon('camera') + (cls === 'btn' ? 'Per Foto' : '') + '</label>';
+const photoBtn = (cls) => '<label class="' + cls + '" for="wph" aria-label="Wein per Foto hinzufügen">' + icon('camera') + (cls === 'btn' ? 'Foto aufnehmen' : '') + '</label>';
 const photoInput = '<input id="wph" class="sr" type="file" accept="image/*" data-change="wishphoto">';
+const wishMatch = (S) => {
+  const q = String(S.wishQ || '').trim().toLowerCase().split(/\s+/).filter(Boolean), f = S.wishF || 'alle';
+  return (x) => {
+    const hay = [x.producer, x.name, x.grape, x.region, x.vintage, x.wine_type, x.style, x.idea_source, x.note, x.description, x.merchant].filter((v) => v != null).join(' ').toLowerCase();
+    if (!q.every((t) => hay.includes(t))) return false;
+    if (f === 'alle') return true;
+    if (f === 'Weiß') return x.wine_type === 'Weißwein';
+    if (f === 'Rot') return x.wine_type === 'Rotwein';
+    if (f === 'Schaum') return x.wine_type === 'Schaumwein' || x.wine_type === 'Champagner';
+    if (f === 'Foto') return !!x.label_path;
+    return true;
+  };
+};
+function wishCard(S, x) {
+  const shop = shopFor(x.merchant);
+  const link = x.url || (shop ? shopUrl(shop, x) : webUrl(x, x.merchant && !/weingut|online/i.test(x.merchant) ? x.merchant : 'Wein'));
+  const pic = x.label_path && S.urls[x.label_path];
+  const sub = [x.producer, x.wine_type, x.grape, x.region].filter(Boolean).join(' · ') + (x.price != null ? ((x.producer || x.wine_type || x.grape || x.region) ? ' · ' : '') + eur(x.price) : '');
+  const thumb = pic ? '<img class="wthumb" src="' + esc(pic) + '" alt="Etikett ' + esc(x.name) + '" loading="lazy">' : '<div class="wthumb ph">Etikett</div>';
+  return '<div class="card" style="padding:14px 16px 10px"><div style="display:flex;gap:12px;align-items:flex-start">' + thumb + '<div style="min-width:0;flex:1">' +
+    '<div style="display:flex;justify-content:space-between;align-items:baseline;gap:10px"><span style="font:600 17px/1.25 var(--head)">' + esc(x.name) + '</span>' + (x.vintage ? '<span style="flex:none;font:500 13px var(--sans);color:var(--muted)">' + esc(x.vintage) + '</span>' : '') + '</div>' +
+    (sub ? '<div class="sub" style="font-size:13px">' + esc(sub) + '</div>' : '') +
+    ((x.idea_source || x.note) ? '<div class="wnote">' + esc([x.idea_source ? x.idea_source : '', x.note].filter(Boolean).join(' · ')) + (x.label_path && x.description ? ' <span class="stag">per Foto</span>' : '') + '</div>' : '') +
+    (x.description ? '<div class="wdesc">' + esc(x.description) + '</div>' : '') + '</div></div>' +
+    '<div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap"><a class="btn ghost small" target="_blank" rel="noopener" href="' + esc(link) + '">' + esc(x.merchant || 'Suchen') + icon('ext') + '</a>' +
+    '<button class="btn ghost small" data-act="wish-shops" data-id="' + x.id + '">Shops</button>' +
+    '<button class="btn small" data-act="wish-take" data-id="' + x.id + '">In Keller übernehmen</button>' +
+    '<button class="ibtn" style="width:44px;height:44px;margin-left:auto" data-act="wish-edit" data-id="' + x.id + '" aria-label="Bearbeiten">' + icon('edit') + '</button></div></div>';
+}
+export function wishListHtml(S, D) {
+  const m = wishMatch(S);
+  const list = D.wishlist.slice().sort((a, b) => String(b.created_at).localeCompare(String(a.created_at))).filter(m);
+  if (!list.length) return '<div class="empty"><b>Nichts gefunden</b>Passe Suche oder Filter an.</div>';
+  return '<div class="wgrid">' + list.map((x) => wishCard(S, x)).join('') + '</div>';
+}
 export function wishView(S, D) {
-  const list = D.wishlist.slice().sort((a, b) => String(b.created_at).localeCompare(String(a.created_at)));
-  return head('Noch zu kaufen', 'Wunschliste', '<div style="display:flex;gap:8px">' + photoBtn('ibtn') + '<button class="ibtn" data-act="wish-new" aria-label="Wein zur Wunschliste hinzufügen">' + icon('plus') + '</button></div>') + photoInput +
-    (list.length ? '<div class="wgrid">' + list.map((x) => {
-      const shop = shopFor(x.merchant);
-      const link = x.url || (shop ? shopUrl(shop, x) : webUrl(x, x.merchant && !/weingut|online/i.test(x.merchant) ? x.merchant : 'Wein'));
-      const pic = x.label_path && S.urls[x.label_path];
-      const body = '<div style="display:flex;justify-content:space-between;align-items:baseline;gap:10px"><span style="font:600 17px/1.25 var(--head)">' + esc(x.name) + (x.vintage ? ' ' + esc(x.vintage) : '') + '</span>' +
-        (x.price != null ? '<span style="flex:none;font:600 15px var(--head)">' + eur(x.price) + '</span>' : '') + '</div>' +
-        '<div class="sub" style="font-size:13px">' + esc([x.producer, x.grape, x.region].filter(Boolean).join(' · ')) + '</div>' +
-        ((x.idea_source || x.note) ? '<div class="note" style="margin-top:6px">' + esc([x.idea_source ? 'Idee: ' + x.idea_source : '', x.note].filter(Boolean).join(' · ')) + '</div>' : '') +
-        (x.description ? '<div class="wdesc">' + esc(x.description) + '</div>' : '');
-      return '<div class="card" style="padding:14px 16px 10px">' +
-        (pic ? '<div style="display:flex;gap:12px;align-items:flex-start"><img class="wthumb" src="' + esc(pic) + '" alt="Etikett ' + esc(x.name) + '" loading="lazy"><div style="min-width:0;flex:1">' + body + '</div></div>' : body) +
-        '<div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap"><a class="btn ghost small" target="_blank" rel="noopener" href="' + esc(link) + '">' + esc(x.merchant || 'Suchen') + icon('ext') + '</a>' +
-        '<button class="btn ghost small" data-act="wish-shops" data-id="' + x.id + '">Shops</button>' +
-        '<button class="btn small" data-act="wish-take" data-id="' + x.id + '">In Keller übernehmen</button>' +
-        '<button class="ibtn" style="width:44px;height:44px;margin-left:auto" data-act="wish-edit" data-id="' + x.id + '" aria-label="Bearbeiten">' + icon('edit') + '</button></div></div>';
-    }).join('') + '</div>' : '<div class="empty"><b>Deine Wunschliste ist leer</b>Notiere hier Weine, die du kaufen möchtest.</div><div class="btns">' + photoBtn('btn') + '<button class="btn ghost" data-act="wish-new">Manuell hinzufügen</button></div>');
+  const f = S.wishF || 'alle';
+  const chip = (k, l) => '<button class="chip" data-act="wish-filter" data-k="' + k + '" aria-pressed="' + (f === k) + '">' + l + '</button>';
+  const hasPhoto = D.wishlist.some((x) => x.label_path);
+  return head('Noch zu kaufen', 'Wunschliste', '') + photoInput +
+    '<div class="search"><div class="box">' + icon('search') + '<label for="wq" class="sr">Wunschliste durchsuchen</label><input id="wq" type="search" enterkeyhint="search" autocomplete="off" placeholder="Suchen: Wein, Weingut, Rebsorte …" value="' + esc(S.wishQ || '') + '">' +
+    '<button class="clr' + (S.wishQ ? '' : ' hidden') + '" data-act="clear-wq" aria-label="Suche leeren">' + icon('x') + '</button></div></div>' +
+    '<div class="btns" style="margin-top:12px">' + photoBtn('btn') + '<button class="btn ghost" data-act="wish-new">Manuell</button></div>' +
+    (D.wishlist.length ? '<div class="chips">' + chip('alle', 'Alle') + chip('Weiß', 'Weiß') + chip('Rot', 'Rot') + chip('Schaum', 'Schaumwein') + (hasPhoto ? chip('Foto', 'Per Foto') : '') + '</div>' : '') +
+    '<div id="wish-list" style="margin-top:12px">' + (D.wishlist.length ? wishListHtml(S, D) : '<div class="empty"><b>Deine Wunschliste ist leer</b>Notiere hier Weine, die du kaufen möchtest.</div>') + '</div>';
 }
 export function wishSheet(D, x = {}) {
   return '<h2>' + (x.id ? 'Wunsch bearbeiten' : 'Auf die Wunschliste') + '</h2>' + datalists(D) + '<form data-form="wish"' + (x.id ? ' data-id="' + x.id + '"' : '') + ' novalidate><div class="fgrid">' +

@@ -827,3 +827,6 @@ a.del{display:flex;align-items:center;justify-content:center;width:36px;height:3
 .scan-note.ok{background:#DCE8D3;color:#245F3E}
 .stag{display:inline-block;margin-left:8px;padding:1px 7px;border-radius:8px;background:#DCE8D3;color:#245F3E;font:600 10px var(--sans);letter-spacing:.02em}
 .stag.der{background:#F7E3D0;color:#7A3F0E}
+.wthumb.ph{display:flex;align-items:center;justify-content:center;color:var(--muted);font:500 11px var(--sans)}
+.wnote{margin-top:6px;font:400 13px/1.4 var(--sans);color:var(--muted)}
+.wnote .stag{margin-left:4px}
