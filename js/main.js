@@ -9,6 +9,7 @@ import * as R from './reife.js';
 import * as K from './kauf.js';
 import * as SAT from './sat.js';
 import * as SV from './sat-views.js';
+import * as SC from './scan.js';
 
 const PREFS = 'wd_prefs_v1';
 const S = {
@@ -34,7 +35,7 @@ const uid = () => api.getSession().user.id;
 const numOrNull = (v) => { const s = String(v == null ? '' : v).trim().replace(/\s/g, '').replace(',', '.'); if (!s) return null; const n = Number(s); return Number.isFinite(n) ? n : null; };
 const intOrNull = (v) => { const n = numOrNull(v); return n == null ? null : Math.round(n); };
 const txt = (v) => { const s = String(v == null ? '' : v).trim(); return s || null; };
-const blankForm = () => ({ wine: { wine_type: 'Weißwein' }, qty: 1, price: '', merchant: '', date: today(), cap: '', photoBlob: null, photoUrl: '', wishId: null });
+const blankForm = () => ({ wine: { wine_type: 'Weißwein' }, qty: 1, price: '', merchant: '', date: today(), cap: '', photoBlob: null, photoUrl: '', wishId: null, wishLabelPath: null });
 
 /* ---------- Daten ---------- */
 async function load() {
@@ -51,7 +52,7 @@ async function load() {
   S.tempoOwn = !!S.settings.tempo;
   S.tempo = S.settings.tempo || K.suggestedTempo(S.D);
   S.loaded = true;
-  const need = wines.map((w) => w.label_path).filter((p) => p && !S.urls[p]);
+  const need = [...wines, ...wishlist].map((w) => w.label_path).filter((p, i, a) => p && !S.urls[p] && a.indexOf(p) === i);
   if (need.length) { try { Object.assign(S.urls, await api.signLabels(need)); } catch (e) { console.warn('Etiketten-Links', e); } }
 }
 async function reload() { await load(); render(); }
@@ -407,15 +408,51 @@ const actions = {
   },
   'wish-new'() { openSheet(V.wishSheet(S.D)); },
   'wish-edit'(el) { openSheet(V.wishSheet(S.D, S.data.wishlist.find((x) => x.id === el.dataset.id))); },
-  async 'wish-del'(el) { if (!confirm('Von der Wunschliste löschen?')) return; await guard(async () => { await api.remove('wishlist', { id: 'eq.' + el.dataset.id }); closeSheet(); await reload(); }); },
+  async 'wish-del'(el) {
+    if (!confirm('Von der Wunschliste löschen?')) return;
+    const x = S.data.wishlist.find((y) => y.id === el.dataset.id);
+    await guard(async () => { await api.remove('wishlist', { id: 'eq.' + el.dataset.id }); if (x && x.label_path) api.deleteLabels([x.label_path]).catch(() => {}); closeSheet(); await reload(); });
+  },
+  'wish-shops'(el) { const x = S.data.wishlist.find((y) => y.id === el.dataset.id); if (x) openSheet(V.wishShopsSheet(S, x)); },
   'wish-take'(el) {
     const x = S.data.wishlist.find((y) => y.id === el.dataset.id);
     const p = findProducer(x.producer);
     S.form = { ...blankForm(), wishId: x.id, keep: true, price: x.price != null ? String(x.price).replace('.', ',') : '', merchant: x.merchant || '', cap: p ? (p.cap_color || '') : '',
-      wine: { producer: x.producer, name: x.name, grape: x.grape, vintage: x.vintage, region: x.region, wine_type: x.wine_type || 'Weißwein', my_note: x.note } };
+      wishLabelPath: x.label_path || null, photoUrl: (x.label_path && S.urls[x.label_path]) || '',
+      wine: { producer: x.producer, name: x.name, grape: x.grape, vintage: x.vintage, region: x.region, wine_type: x.wine_type || 'Weißwein', style: x.style, description: x.description, my_note: x.note } };
     location.hash = '#/neu';
   }
 };
+
+/* ---------- Foto-Scan: Rahmen und Vorschau ---------- */
+function drawScanThumb() {
+  const c = $('#scan-thumb'); if (!c || !S.scan) return;
+  const b = S.scan.box, p = S.scan.photo, sw = b.w * p.w, sh = b.h * p.h;
+  c.width = 224; c.height = Math.max(1, Math.round(224 * sh / sw));
+  c.getContext('2d').drawImage(p.img, b.x * p.w, b.y * p.h, sw, sh, 0, 0, c.width, c.height);
+}
+function applyScanFrame() {
+  const fr = $('#scan-frame'); if (!fr || !S.scan) return;
+  const p = SC.framePct(S.scan.box, S.scan.win);
+  fr.style.left = p.left + '%'; fr.style.top = p.top + '%'; fr.style.width = p.width + '%'; fr.style.height = p.height + '%';
+}
+let scanDrag = null;
+document.addEventListener('pointerdown', (ev) => {
+  const h = ev.target.closest && ev.target.closest('[data-drag]'); if (!h || !S.scan) return;
+  const stage = h.closest('.scan-stage'); if (!stage) return;
+  ev.preventDefault();
+  scanDrag = { mode: h.dataset.drag, x: ev.clientX, y: ev.clientY, box: { ...S.scan.box }, rect: stage.getBoundingClientRect(), id: ev.pointerId };
+  try { h.setPointerCapture(ev.pointerId); } catch { /* ältere Browser */ }
+});
+document.addEventListener('pointermove', (ev) => {
+  const d = scanDrag; if (!d || ev.pointerId !== d.id || !S.scan) return;
+  const win = S.scan.win;
+  S.scan.box = SC.dragBox(d.box, d.mode, (ev.clientX - d.x) / d.rect.width * win.w, (ev.clientY - d.y) / d.rect.height * win.h, win);
+  applyScanFrame(); drawScanThumb();
+});
+const endScanDrag = (ev) => { if (scanDrag && ev.pointerId === scanDrag.id) scanDrag = null; };
+document.addEventListener('pointerup', endScanDrag);
+document.addEventListener('pointercancel', endScanDrag);
 
 /* ---------- Formulare ---------- */
 const forms = {
@@ -432,7 +469,7 @@ const forms = {
     openSheet(V.progressSheet('Daten werden gelöscht', 'Etiketten …', 10));
     try {
       const own = { user_id: 'eq.' + uid() };
-      const labels = S.data.wines.map((w) => w.label_path).filter(Boolean);
+      const labels = [...S.data.wines, ...S.data.wishlist].map((w) => w.label_path).filter(Boolean);
       for (let i = 0; i < labels.length; i += 100) await api.deleteLabels(labels.slice(i, i + 100));
       for (const [t, pct] of [['tastings', 20], ['drinks', 30], ['purchases', 50], ['wines', 70], ['producers', 85], ['wishlist', 92], ['settings', 97]]) {
         const tx = $('#prog-text'), b = $('#prog-bar'); if (tx) tx.textContent = 'Lösche ' + t + ' …'; if (b) b.style.width = pct + '%';
@@ -456,12 +493,14 @@ const forms = {
       const id = uuid();
       let label_path = null;
       if (S.form.photoBlob) { label_path = uid() + '/' + id + '-' + Date.now() + '.jpg'; await api.uploadLabel(label_path, S.form.photoBlob); }
+      else if (S.form.wishLabelPath) label_path = S.form.wishLabelPath; // Etikett vom Wunsch übernehmen
       const { producer, ...cols } = w;
       const win = R.estimate({ ...w, price: numOrNull(S.form.price), firstBought: S.form.date }, S.form.tier);
       await api.insert('wines', [{ id, producer_id, ...cols, label_path, drink_from: win[0], peak_from: win[1], peak_to: win[2], drink_to: win[3], window_src: 'est' }]);
       const qty = intOrNull(S.form.qty);
       if (qty && qty > 0) await api.insert('purchases', [{ wine_id: id, qty, price: numOrNull(S.form.price), merchant: txt(S.form.merchant), purchased_on: S.form.date || null }]);
       if (S.form.wishId) await api.remove('wishlist', { id: 'eq.' + S.form.wishId });
+      if (S.form.photoBlob && S.form.wishLabelPath) api.deleteLabels([S.form.wishLabelPath]).catch(() => {}); // altes Wunsch-Etikett ersetzt
       return id;
     });
     S.busy = false;
@@ -519,17 +558,59 @@ const forms = {
   },
   async wish(f) {
     const g = (n) => f.elements[n].value;
-    const row = { producer: txt(g('producer')), name: txt(g('name')), grape: txt(g('grape')), vintage: intOrNull(g('vintage')), region: txt(g('region')), price: numOrNull(g('price')), idea_source: txt(g('idea_source')), merchant: txt(g('merchant')), url: txt(g('url')), note: txt(g('note')) };
+    const row = { producer: txt(g('producer')), name: txt(g('name')), grape: txt(g('grape')), vintage: intOrNull(g('vintage')), region: txt(g('region')), price: numOrNull(g('price')), idea_source: txt(g('idea_source')), merchant: txt(g('merchant')), url: txt(g('url')), description: txt(g('description')), note: txt(g('note')) };
     if (!row.name) { toast('Bitte einen Namen eingeben', true); return; }
     await guard(async () => {
       if (f.dataset.id) await api.patch('wishlist', { id: 'eq.' + f.dataset.id }, row); else await api.insert('wishlist', [row]);
       closeSheet(); await reload(); toast('Wunschliste aktualisiert');
     });
+  },
+  // Foto-Scan (1.7.0): Etikett zuschneiden, hochladen, Wunsch anlegen
+  async wishscan(f) {
+    const sc = S.scan; if (!sc) { closeSheet(); return; }
+    const g = (n) => f.elements[n].value;
+    const row = { producer: txt(g('producer')), name: txt(g('name')), grape: txt(g('grape')), vintage: intOrNull(g('vintage')), wine_type: g('wine_type') || null, style: txt(g('style')), region: txt(g('region')), price: numOrNull(g('price')),
+      idea_source: SC.sourceText(g('idea_source'), g('idea_page')), description: txt(g('description')) };
+    if (!row.name) { toast('Bitte einen Namen eingeben', true); f.elements.name.focus(); return; }
+    const dup = SC.duplicateOf(row, S.data.wishlist, S.D.wines);
+    if (dup && !confirm(dup === 'keller' ? 'Diesen Wein gibt es schon im Keller. Trotzdem auf die Wunschliste?' : 'Diesen Wein gibt es schon auf der Wunschliste. Trotzdem nochmal anlegen?')) return;
+    const src = txt(g('idea_source')); if (src) { try { localStorage.setItem('wd_wish_src', src); } catch { /* privater Modus */ } }
+    const btn = f.querySelector('button[type=submit]'); if (btn) { btn.disabled = true; btn.textContent = 'Wird gespeichert …'; }
+    let path = null;
+    try {
+      const blob = await SC.cropBlob(sc.photo, sc.box);
+      path = uid() + '/wish-' + uuid() + '-' + Date.now() + '.jpg';
+      await api.uploadLabel(path, blob);
+      await api.insert('wishlist', [{ ...row, label_path: path }]);
+    } catch (e) {
+      if (path) api.deleteLabels([path]).catch(() => {});
+      if (btn) { btn.disabled = false; btn.textContent = 'Auf die Wunschliste'; }
+      throw e;
+    }
+    URL.revokeObjectURL(sc.photo.url); S.scan = null;
+    closeSheet(); await reload(); toast('Auf die Wunschliste gelegt');
   }
 };
 
 /* ---------- Dateien ---------- */
 const changes = {
+  // Wunschliste per Foto (1.7.0): Foto lesen lassen, dann Vorschau zum Prüfen
+  async wishphoto(input) {
+    const file = input.files && input.files[0]; if (!file) return;
+    if (S.scan && S.scan.photo) URL.revokeObjectURL(S.scan.photo.url);
+    S.scan = null;
+    openSheet(V.progressSheet('Foto wird gelesen', 'Wein und Etikett werden erkannt, das dauert einige Sekunden …', 35));
+    let photo = null, res;
+    try {
+      photo = await SC.loadPhoto(file);
+      res = await api.scanLabel(SC.scanPayload(photo));
+    } catch (e) { closeSheet(); if (photo) URL.revokeObjectURL(photo.url); throw e; }
+    const w = res.wine, start = w.label_box || SC.defaultBox();
+    S.scan = { photo, wine: w, box: start, win: SC.viewWindow(start), boxFound: !!w.label_box };
+    let src = ''; try { src = localStorage.getItem('wd_wish_src') || ''; } catch { /* leer */ }
+    openSheet(V.wishScanSheet(S, src));
+    drawScanThumb();
+  },
   async photo(input) {
     const file = input.files && input.files[0]; if (!file) return;
     captureNewForm();
@@ -656,7 +737,7 @@ async function runImport(j) {
       const TK = ['tasted_on', 'level', 'source', 'blind', 'wine_kind', 'clarity', 'depth', 'hue', 'nose_clean', 'nose_intensity', 'development', 'nose_aromas', 'sweetness', 'acidity', 'tannin', 'alcohol', 'body', 'palate_intensity', 'palate_aromas', 'finish', 'quality', 'readiness', 'notes'];
       await chunk('tastings', j.tastings.filter((t) => wid(t.wine)).map((t) => ({ wine_id: wid(t.wine), drink_id: t.drink ? drinkId.get(String(t.drink)) || null : null, ...Object.fromEntries(TK.filter((k) => t[k] !== undefined).map((k) => [k, t[k]])) })));
     }
-    if ((j.wishlist || []).length) await chunk('wishlist', j.wishlist.map((x) => ({ producer: x.producer || null, name: x.name, grape: x.grape || null, wine_type: x.wine_type || null, region: x.region || null, vintage: x.vintage || null, idea_source: x.idea_source || null, merchant: x.merchant || null, price: x.price == null ? null : x.price, url: x.url || null, note: x.note || null })));
+    if ((j.wishlist || []).length) await chunk('wishlist', j.wishlist.map((x) => ({ producer: x.producer || null, name: x.name, grape: x.grape || null, wine_type: x.wine_type || null, region: x.region || null, vintage: x.vintage || null, idea_source: x.idea_source || null, merchant: x.merchant || null, price: x.price == null ? null : x.price, url: x.url || null, description: x.description || null, style: x.style || null, note: x.note || null })));
     prog('Wunschliste angelegt');
     await load(); closeSheet(); render();
     const parts = [];
@@ -705,6 +786,12 @@ document.addEventListener('input', (ev) => {
   if (t.id === 'satq') { S.satQ = t.value; refreshSat(); return; }
   if (t.dataset && t.dataset.sf && S.sf) { S.sf[t.dataset.sf] = t.type === 'checkbox' ? t.checked : t.value; return; }
   if (t.id === 'dq') { S.drunkQ = t.value; S.drunkLimit = 40; const c = t.parentElement.querySelector('.clr'); if (c) c.classList.toggle('hidden', !t.value); refreshDrunk(); return; }
+  if (t.form && t.form.dataset.form === 'wishscan' && ['producer', 'name', 'vintage'].includes(t.name) && S.scan) {
+    const g = (n) => t.form.elements[n].value, row = { producer: g('producer'), name: g('name'), vintage: intOrNull(g('vintage')) };
+    const sh = $('#scan-shops'), dp = $('#scan-dup');
+    if (sh) sh.innerHTML = V.shopLinks(row);
+    if (dp) dp.innerHTML = V.dupNote(SC.duplicateOf(row, S.data.wishlist, S.D.wines));
+  }
   if (t.dataset && t.dataset.input === 'producer') syncCapUi(t.value);
   // Weinart Champagner: Rebsorte einheitlich „Champagner“, falls noch leer
   if (t.name === 'wine_type' && t.value === 'Champagner' && t.form && t.form.elements.grape && !t.form.elements.grape.value.trim()) t.form.elements.grape.value = 'Champagner';

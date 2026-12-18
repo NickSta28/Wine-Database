@@ -3,6 +3,14 @@
 Neueste Version oben. Die Versionsnummer steht in der App unter Einstellungen.
 Schema: **Hauptversion.Funktionsstufe.Korrektur** – neue Funktionsblöcke erhöhen die mittlere Zahl (1.1, 1.2 …), kleinere Verbesserungen und Korrekturen die letzte.
 
+## 1.7.0 – 18.12.2026 · Wunschliste per Foto
+- Wunschliste: Kamera-Knopf „Per Foto“. Ein Foto (Magazinseite, Etikett, Händlerseite) genügt: Weingut, Wein, Jahrgang, Rebsorte, Weinart, Geschmack und Beschreibungstext werden erkannt, das Etikett wird zugeschnitten
+- Vorschau vor dem Speichern: Etikett-Rahmen ziehen und in den Ecken anpassen, alle Felder korrigierbar, Marker „erkannt“ / „aus Text“; Region und Preis nur, wenn sie im Bild stehen. Das ganze Foto wird nicht gespeichert, nur der Etikett-Ausschnitt
+- Quelle der Idee mit Seite (z. B. „Vinum 12/2026, S. 85“), wird für den nächsten Scan vorbelegt; Hinweis, wenn der Wein schon auf der Wunschliste oder im Keller ist
+- Wunschliste: Etikett-Vorschau und Beschreibung auf der Karte, Knopf „Shops“ mit Suchlinks (Hawesko, Rindchen's, Dallmayr, Mövenpick, Vivino, Web); Beschreibung im Bearbeiten-Dialog
+- „In Keller übernehmen“ nimmt Etikett, Beschreibung und Geschmack mit; ein später aufgenommenes Etikett-Foto ersetzt das Vorschaubild
+- Technik: Supabase Edge Function „label-scan“ (Claude-API, Schlüssel nur dort als Secret), nur für freigegebene Konten, Tageslimit 30 Scans; neue Spalten `wishlist.label_path`, `description`, `style`; Tabelle `scan_usage`
+
 ## 1.6.2 – 16.12.2026
 - Verkostung: zusätzlicher Abschnitt „Weitere Aromen (nicht im WSET-Schema)“ mit typischen Begriffen (z. B. Kiwi, Cassis, Maracuja, Holunder, Brennnessel, Kreide) und Feld „Eigenes Aroma“; WSET-Aromen bleiben unverändert getrennt davon
 

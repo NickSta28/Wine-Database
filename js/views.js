@@ -6,6 +6,7 @@ import { ROLES, headers } from './excel.js';
 import * as R from './reife.js';
 import * as K from './kauf.js';
 import * as SAT from './sat.js';
+import * as SC from './scan.js';
 
 /* ---------- Icons ---------- */
 const P = {
@@ -496,20 +497,27 @@ export function purchaseSheet(S, D, w, p = null) {
 }
 
 /* ---------- Wunschliste ---------- */
+const photoBtn = (cls) => '<label class="' + cls + '" for="wph" aria-label="Wein per Foto hinzufügen">' + icon('camera') + (cls === 'btn' ? 'Per Foto' : '') + '</label>';
+const photoInput = '<input id="wph" class="sr" type="file" accept="image/*" data-change="wishphoto">';
 export function wishView(S, D) {
   const list = D.wishlist.slice().sort((a, b) => String(b.created_at).localeCompare(String(a.created_at)));
-  return head('Noch zu kaufen', 'Wunschliste', '<button class="ibtn" data-act="wish-new" aria-label="Wein zur Wunschliste hinzufügen">' + icon('plus') + '</button>') +
+  return head('Noch zu kaufen', 'Wunschliste', '<div style="display:flex;gap:8px">' + photoBtn('ibtn') + '<button class="ibtn" data-act="wish-new" aria-label="Wein zur Wunschliste hinzufügen">' + icon('plus') + '</button></div>') + photoInput +
     (list.length ? '<div class="wgrid">' + list.map((x) => {
       const shop = shopFor(x.merchant);
       const link = x.url || (shop ? shopUrl(shop, x) : webUrl(x, x.merchant && !/weingut|online/i.test(x.merchant) ? x.merchant : 'Wein'));
-      return '<div class="card" style="padding:14px 16px 10px"><div style="display:flex;justify-content:space-between;align-items:baseline;gap:10px"><span style="font:600 17px/1.25 var(--head)">' + esc(x.name) + (x.vintage ? ' ' + esc(x.vintage) : '') + '</span>' +
+      const pic = x.label_path && S.urls[x.label_path];
+      const body = '<div style="display:flex;justify-content:space-between;align-items:baseline;gap:10px"><span style="font:600 17px/1.25 var(--head)">' + esc(x.name) + (x.vintage ? ' ' + esc(x.vintage) : '') + '</span>' +
         (x.price != null ? '<span style="flex:none;font:600 15px var(--head)">' + eur(x.price) + '</span>' : '') + '</div>' +
         '<div class="sub" style="font-size:13px">' + esc([x.producer, x.grape, x.region].filter(Boolean).join(' · ')) + '</div>' +
         ((x.idea_source || x.note) ? '<div class="note" style="margin-top:6px">' + esc([x.idea_source ? 'Idee: ' + x.idea_source : '', x.note].filter(Boolean).join(' · ')) + '</div>' : '') +
+        (x.description ? '<div class="wdesc">' + esc(x.description) + '</div>' : '');
+      return '<div class="card" style="padding:14px 16px 10px">' +
+        (pic ? '<div style="display:flex;gap:12px;align-items:flex-start"><img class="wthumb" src="' + esc(pic) + '" alt="Etikett ' + esc(x.name) + '" loading="lazy"><div style="min-width:0;flex:1">' + body + '</div></div>' : body) +
         '<div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap"><a class="btn ghost small" target="_blank" rel="noopener" href="' + esc(link) + '">' + esc(x.merchant || 'Suchen') + icon('ext') + '</a>' +
+        '<button class="btn ghost small" data-act="wish-shops" data-id="' + x.id + '">Shops</button>' +
         '<button class="btn small" data-act="wish-take" data-id="' + x.id + '">In Keller übernehmen</button>' +
         '<button class="ibtn" style="width:44px;height:44px;margin-left:auto" data-act="wish-edit" data-id="' + x.id + '" aria-label="Bearbeiten">' + icon('edit') + '</button></div></div>';
-    }).join('') + '</div>' : '<div class="empty"><b>Deine Wunschliste ist leer</b>Notiere hier Weine, die du kaufen möchtest.</div><div class="btns"><button class="btn" data-act="wish-new">Wein hinzufügen</button></div>');
+    }).join('') + '</div>' : '<div class="empty"><b>Deine Wunschliste ist leer</b>Notiere hier Weine, die du kaufen möchtest.</div><div class="btns">' + photoBtn('btn') + '<button class="btn ghost" data-act="wish-new">Manuell hinzufügen</button></div>');
 }
 export function wishSheet(D, x = {}) {
   return '<h2>' + (x.id ? 'Wunsch bearbeiten' : 'Auf die Wunschliste') + '</h2>' + datalists(D) + '<form data-form="wish"' + (x.id ? ' data-id="' + x.id + '"' : '') + ' novalidate><div class="fgrid">' +
@@ -518,9 +526,49 @@ export function wishSheet(D, x = {}) {
     '<div class="frow">' + fld('region', 'Region', 'list="dl-region" autocomplete="off"', x.region) + fld('price', 'Preis (€)', 'type="text" inputmode="decimal"', x.price != null ? String(x.price).replace('.', ',') : '') + '</div>' +
     '<div class="frow">' + fld('idea_source', 'Woher die Idee?', 'autocomplete="off"', x.idea_source) + fld('merchant', 'Bezug über', 'list="dl-merch" autocomplete="off"', x.merchant) + '</div>' +
     fld('url', 'Link (optional)', 'type="url" autocomplete="off"', x.url) +
+    '<div class="field"><label for="wdesc">Beschreibung</label><textarea id="wdesc" name="description" rows="3">' + esc(x.description || '') + '</textarea></div>' +
     '<div class="field"><label for="wnote">Notiz</label><textarea id="wnote" name="note" rows="2">' + esc(x.note || '') + '</textarea></div></div>' +
     '<div class="btns" style="margin-top:20px">' + (x.id ? '<button type="button" class="btn ghost" data-act="wish-del" data-id="' + x.id + '" style="color:#8A2B33">Löschen</button>' : '<button type="button" class="btn ghost" data-act="close">Abbrechen</button>') + '<button class="btn" type="submit">Speichern</button></div></form>';
 }
+// Shop-Suchlinks zu einem Wunsch
+export function wishShopsSheet(S, x) {
+  const pic = x.label_path && S.urls[x.label_path];
+  return '<h2>Wo gibt es den Wein?</h2>' +
+    '<div style="display:flex;gap:12px;align-items:center">' + (pic ? '<img class="wthumb" src="' + esc(pic) + '" alt="Etikett">' : '') +
+    '<div style="min-width:0"><b style="font:600 16px/1.25 var(--head)">' + esc(x.name) + (x.vintage ? ' ' + esc(x.vintage) : '') + '</b><div class="sub" style="font-size:13px">' + esc([x.producer, x.grape, x.region].filter(Boolean).join(' · ')) + '</div></div></div>' +
+    shopLinks(x) + '<div class="note">Die Links öffnen die Suche im Shop. Ob der Wein dort lieferbar ist, zeigt erst der Shop selbst.</div>' +
+    (x.description ? '<div class="sec">Beschreibung</div><div class="wdescfull">' + esc(x.description) + '</div>' : '') +
+    '<div class="btns" style="margin-top:18px"><button type="button" class="btn ghost" data-act="close">Schließen</button></div>';
+}
+// Vorschau nach dem Foto: Rahmen, erkannte Daten, Quelle, Doppelte-Prüfung, Shop-Links
+export function wishScanSheet(S, srcDefault) {
+  const sc = S.scan, w = sc.wine, win = sc.win, fp = SC.framePct(sc.box, win), p = sc.photo;
+  const tag = (name, val) => !val ? '' : '<span class="stag' + (w.derived.includes(name) ? ' der' : '') + '">' + (w.derived.includes(name) ? 'aus Text' : 'erkannt') + '</span>';
+  const f = (id, label, name, val, attrs = '') => '<div class="field"><label for="' + id + '">' + label + (name ? tag(name, val) : '') + '</label><input id="' + id + '" name="' + id + '" ' + attrs + ' value="' + esc(val == null ? '' : val) + '"></div>';
+  const dup = SC.duplicateOf(w, S.data.wishlist, S.D.wines);
+  const notes = [];
+  if (!w.found || (!w.name && !w.producer)) notes.push('Auf dem Foto wurde kein Wein sicher erkannt. Bitte die Felder selbst ausfüllen.');
+  if (w.other_wines_visible) notes.push('Auf dem Foto sind weitere Weine zu sehen. Übernommen wurde der Wein mit dem vollständigen Textblock, bitte prüfen.');
+  if (!sc.boxFound) notes.push('Das Etikett wurde nicht gefunden. Bitte den Rahmen selbst setzen.');
+  return '<h2>Neuer Wunsch per Foto</h2>' +
+    '<div class="scan-stage" style="aspect-ratio:' + (win.w * p.w) / (win.h * p.h) + ';width:min(100%,calc(46dvh * ' + (win.w * p.w) / (win.h * p.h) + '))">' +
+      '<img src="' + esc(p.url) + '" alt="Dein Foto" style="width:' + 100 / win.w + '%;height:' + 100 / win.h + '%;left:' + (-win.x / win.w * 100) + '%;top:' + (-win.y / win.h * 100) + '%">' +
+      '<div class="scan-frame" id="scan-frame" data-drag="move" style="left:' + fp.left + '%;top:' + fp.top + '%;width:' + fp.width + '%;height:' + fp.height + '%"><i data-drag="nw" style="left:0;top:0"></i><i data-drag="ne" style="left:100%;top:0"></i><i data-drag="sw" style="left:0;top:100%"></i><i data-drag="se" style="left:100%;top:100%"></i></div></div>' +
+    '<div class="scan-thumbrow"><canvas id="scan-thumb" class="scan-thumb" width="2" height="2"></canvas><div class="note" style="margin:0">Rahmen ziehen, Ecken verändern die Größe. So sieht das Etikett in der Wunschliste aus; das ganze Foto wird nicht gespeichert.</div></div>' +
+    notes.map((n) => '<div class="scan-note warn">' + esc(n) + '</div>').join('') +
+    '<form data-form="wishscan" novalidate style="margin-top:10px"><div class="fgrid">' +
+    f('producer', 'Weingut', 'producer', w.producer, 'list="dl-prod" autocomplete="off"') + f('name', 'Wein *', 'name', w.name, 'required autocomplete="off"') +
+    '<div class="frow">' + f('grape', 'Rebsorte', 'grape', w.grape, 'list="dl-grape" autocomplete="off"') + '<div class="field" style="flex:0 0 104px"><label for="vintage">Jahrgang' + tag('vintage', w.vintage) + '</label><input id="vintage" name="vintage" type="number" inputmode="numeric" value="' + esc(w.vintage || '') + '"></div></div>' +
+    '<div class="frow"><div class="field"><label for="wine_type">Weinart' + tag('wine_type', w.wine_type) + '</label><select id="wine_type" name="wine_type">' + TYPES.map((t) => '<option' + ((w.wine_type || 'Weißwein') === t ? ' selected' : '') + '>' + t + '</option>').join('') + '</select></div>' +
+    f('style', 'Geschmack', 'style', w.style, 'list="dl-style" autocomplete="off"') + '</div>' +
+    '<div class="frow">' + f('region', 'Region', '', w.region, 'list="dl-region" autocomplete="off" placeholder="nicht im Bild"') + f('price', 'Zielpreis (€)', '', '', 'type="text" inputmode="decimal" placeholder="optional"') + '</div>' +
+    '<div class="frow">' + f('idea_source', 'Quelle der Idee', '', srcDefault, 'autocomplete="off"') + '<div class="field" style="flex:0 0 96px"><label for="idea_page">Seite</label><input id="idea_page" name="idea_page" inputmode="numeric" autocomplete="off"></div></div>' +
+    '<div class="field"><label for="wdesc">Beschreibung (Silbentrennung entfernt)</label><textarea id="wdesc" name="description" rows="4">' + esc(w.description || '') + '</textarea></div></div>' +
+    '<div id="scan-dup">' + dupNote(dup) + '</div>' +
+    '<div class="sec">Shop-Suche</div><div id="scan-shops">' + shopLinks({ producer: w.producer, name: w.name, vintage: w.vintage }) + '</div>' +
+    '<div class="btns" style="margin-top:20px"><button type="button" class="btn ghost" data-act="close">Abbrechen</button><button class="btn" type="submit">Auf die Wunschliste</button></div></form>';
+}
+export const dupNote = (dup) => dup === 'keller' ? '<div class="scan-note warn">Diesen Wein hast du schon im Keller (oder getrunken).</div>' : dup === 'wunsch' ? '<div class="scan-note warn">Diesen Wein gibt es schon auf der Wunschliste.</div>' : '<div class="scan-note ok">Noch nicht in Wunschliste oder Keller.</div>';
 
 /* ---------- Statistik ---------- */
 // Felder für die Weinliste aus der Statistik; Funktionen liefern einen Wert oder eine Liste von Werten

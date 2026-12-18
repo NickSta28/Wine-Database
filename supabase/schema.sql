@@ -163,3 +163,13 @@ create policy labels_own_update on storage.objects for update to authenticated
 drop policy if exists labels_own_delete on storage.objects;
 create policy labels_own_delete on storage.objects for delete to authenticated
   using (bucket_id = 'labels' and (storage.foldername(name))[1] = (select auth.uid())::text);
+
+-- ===== 1.7.0 Wunschliste per Foto (additiv) =====
+alter table public.wishlist add column if not exists label_path text, add column if not exists description text, add column if not exists style text;
+create table if not exists public.scan_usage (
+  user_id uuid not null references auth.users(id) on delete cascade,
+  day date not null,
+  n integer not null default 0,
+  primary key (user_id, day)
+);
+alter table public.scan_usage enable row level security; -- keine Policy: nur die Edge Function (Service-Rolle) schreibt

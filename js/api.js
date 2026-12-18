@@ -102,6 +102,16 @@ export const upsert = (table, rows, onConflict) => req('POST', '/rest/v1/' + tab
 export const patch = (table, filter, values) => req('PATCH', '/rest/v1/' + table, { query: filter, body: values, headers: { Prefer: 'return=representation' } });
 export const remove = (table, filter) => req('DELETE', '/rest/v1/' + table, { query: filter });
 
+/* ---------- Foto-Scan (Edge Function label-scan, ab 1.7.0) ---------- */
+// image = Base64 eines JPEG; Antwort { wine, remaining }
+export async function scanLabel(image) {
+  try { return await req('POST', '/functions/v1/label-scan', { body: { image, media_type: 'image/jpeg' } }); }
+  catch (e) {
+    if (e instanceof ApiError) throw e;
+    throw new ApiError('Keine Verbindung zur Foto-Erkennung. Bitte später nochmal versuchen.', 0);
+  }
+}
+
 /* ---------- Etiketten (privater Speicher, Ordner = Konto-ID) ---------- */
 const enc = (p) => p.split('/').map(encodeURIComponent).join('/');
 
